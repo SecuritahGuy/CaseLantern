@@ -34,8 +34,8 @@ The operator must select a regular input file on a trusted local filesystem and 
 
 ## Report contract
 
-See the [JSON contract](docs/JSON_CONTRACT.md), [machine schema](docs/advisory-report-v1alpha1.schema.json), and [sanitized sample](docs/sample-report.json). `read_as_reported` means the supplied material was read; it does not establish historical completeness. Missing telemetry and verification remain unknown. All current examples are synthetic.
+See the [JSON contract](docs/JSON_CONTRACT.md), [machine schema](docs/advisory-report-v1alpha1.schema.json), and [sanitized sample](docs/sample-report.json). `read_as_reported` means usable source records were read; the top-level coverage is derived from explicit per-source outcomes and counts, never from a finding match or a source-mode label alone. `limitations` keeps unknown historical retention separate from coverage of the supplied evidence. Field coverage reports only observed client IP and user-agent counts, scoped to each source location. Missing telemetry and verification remain unknown. All current examples are synthetic.
 
 ## Development status
 
-The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. The CI workflow defines native tests for Windows, Linux, and macOS; cross-compilation is not a native test pass. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.
+The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. CI is configured for native tests and builds on Windows, Linux, and macOS, plus a separate cgo-enabled Linux race job. The workflow configuration is not itself a pass; the latest observed cross-platform pass remains commit `10354a6`, before the current local changes. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.

@@ -18,9 +18,10 @@
       "references": {"type": "array", "items": {"type": "object", "required": ["pointer", "alias"], "properties": {"pointer": {"type": "string"}, "alias": {"type": "string"}}, "additionalProperties": false}}
     }, "additionalProperties": false}},
     "sources": {"type": "array", "items": {"type": "object", "required": ["source", "status"], "properties": {"source": {"type": "string"}, "scope": {"type": "string"}, "channel": {"type": "string"}, "status": {"enum": ["unavailable", "partial", "read_as_reported"]}, "reason_codes": {"type": "array", "items": {"type": "string"}}, "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}, "additionalProperties": false}},
-    "metrics": {"type": "array", "items": {"type": "object", "required": ["source", "field", "numerator", "denominator", "ratio"], "properties": {"source": {"type": "string"}, "field": {"type": "string"}, "numerator": {"type": "integer", "minimum": 0}, "denominator": {"type": "integer", "minimum": 0}, "ratio": {"type": "string"}}, "additionalProperties": false}},
+    "metrics": {"type": "array", "items": {"type": "object", "required": ["source", "field", "numerator", "denominator", "ratio"], "properties": {"source": {"type": "string"}, "scope": {"type": "string"}, "field": {"type": "string"}, "numerator": {"type": "integer", "minimum": 0}, "denominator": {"type": "integer", "minimum": 0}, "ratio": {"type": "string"}}, "additionalProperties": false}},
     "catalog": {"type": "object", "additionalProperties": {"type": "string"}},
     "applicability": {"type": "string"}, "applicability_claims": {"$ref": "#/$defs/statusClaims"},
+    "limitations": {"type": "array", "items": {"enum": ["historical_retention_unknown"]}},
     "change": {"type": "string"}, "change_claims": {"$ref": "#/$defs/statusClaims"},
     "restart": {"type": "string"}, "restart_claims": {"$ref": "#/$defs/statusClaims"}, "verification": {"type": "string"},
     "dispositions": {"type": "array", "items": {"type": "object", "required": ["advisory", "status", "restart", "reference"], "properties": {"advisory": {"type": "string"}, "status": {"type": "string"}, "baseline_statuses": {"type": "array", "items": {"type": "string"}}, "restart": {"type": "string"}, "reference": {"$ref":"#/$defs/reference"}}, "additionalProperties": false}},

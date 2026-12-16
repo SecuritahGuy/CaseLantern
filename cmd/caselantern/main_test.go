@@ -47,6 +47,13 @@ func TestCLIMalformedInputHasNoSuccessfulOutput(t *testing.T) {
 	}
 }
 
+func TestCLIInputFilesystemFailureUsesIOExitCode(t *testing.T) {
+	d := t.TempDir()
+	if code := run([]string{"import", "--input", filepath.Join(d, "missing.json"), "--out", filepath.Join(d, "out")}); code != 3 {
+		t.Fatalf("missing input exit %d, want 3", code)
+	}
+}
+
 func TestCLIRejectsInputSymlink(t *testing.T) {
 	d := t.TempDir()
 	link := filepath.Join(d, "link.json")

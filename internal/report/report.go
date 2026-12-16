@@ -23,6 +23,23 @@ const maxInput = 32 << 20
 
 var webCounterFields = []string{"FilesDiscovered", "FilesCompleted", "FilesWithoutFieldsHeader", "RowsWithInvalidLayout", "RowsWithoutValidTimestamp", "RowsOutsideWindow", "RowsInWindow", "RowsWithoutRequestFields", "RowsWithUserAgent", "RowsWithClientIPAddress", "HeaderlessHTTPERRRows"}
 
+type InputIOError struct{ err error }
+
+func (e *InputIOError) Error() string { return "input I/O failure" }
+func (e *InputIOError) Unwrap() error { return e.err }
+
+func IsInputIOError(err error) bool {
+	var target *InputIOError
+	return errors.As(err, &target)
+}
+
+func inputIOError(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &InputIOError{err: err}
+}
+
 type Reference struct {
 	Pointer string `json:"pointer"`
 	Alias   string `json:"alias"`
@@ -55,6 +72,7 @@ type CoverageSource struct {
 }
 type CoverageMetric struct {
 	Source      string `json:"source"`
+	Scope       string `json:"scope,omitempty"`
 	Field       string `json:"field"`
 	Numerator   int    `json:"numerator"`
 	Denominator int    `json:"denominator"`
@@ -88,6 +106,7 @@ type Report struct {
 	Change              string             `json:"change"`
 	Restart             string             `json:"restart"`
 	Verification        string             `json:"verification"`
+	Limitations         []string           `json:"limitations,omitempty"`
 	EventWindows        []string           `json:"event_windows,omitempty"`
 	Metrics             []CoverageMetric   `json:"metrics,omitempty"`
 	ApplicabilityClaims []StatusClaim      `json:"applicability_claims,omitempty"`
@@ -98,27 +117,34 @@ type Report struct {
 type obj = map[string]any
 
 var safeID = regexp.MustCompile(`^[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*$`)
+var webCoverageMetrics = map[string]string{
+	"rows_with_client_ip_address": "client_ip_address",
+	"rows_with_user_agent":        "user_agent",
+}
 
 func Import(path string) (Report, error) {
 	info, e := os.Lstat(path)
 	if e != nil {
-		return Report{}, e
+		return Report{}, inputIOError(e)
 	}
 	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return Report{}, errors.New("input is not a regular file")
 	}
 	f, e := os.Open(path)
 	if e != nil {
-		return Report{}, e
+		return Report{}, inputIOError(e)
 	}
 	defer f.Close()
 	opened, e := f.Stat()
-	if e != nil || !os.SameFile(info, opened) {
+	if e != nil {
+		return Report{}, inputIOError(e)
+	}
+	if !os.SameFile(info, opened) {
 		return Report{}, errors.New("input changed during open")
 	}
 	b, e := io.ReadAll(io.LimitReader(f, maxInput+1))
 	if e != nil {
-		return Report{}, e
+		return Report{}, inputIOError(e)
 	}
 	if len(b) > maxInput {
 		return Report{}, errors.New("input size limit")
@@ -185,15 +211,19 @@ func Import(path string) (Report, error) {
 		return Report{}, e
 	}
 	sum := sha256.Sum256(original)
-	r := Report{Schema: "advisory-report/v1alpha1", EngineVersion: "0.1.0", SourceKind: "iis_sentinel", SourceSchema: version, InputSHA256: hex.EncodeToString(sum[:]), CollectedAt: ct.Format(time.RFC3339Nano), Coverage: "unavailable", Incident: "undetermined", Findings: []Finding{}, Sources: []CoverageSource{}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown"}
-	add := func(f Finding, key string) {
+	r := Report{Schema: "advisory-report/v1alpha1", EngineVersion: "0.1.0", SourceKind: "iis_sentinel", SourceSchema: version, InputSHA256: hex.EncodeToString(sum[:]), CollectedAt: ct.Format(time.RFC3339Nano), Coverage: "unavailable", Incident: "undetermined", Findings: []Finding{}, Sources: []CoverageSource{}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Limitations: []string{"historical_retention_unknown"}}
+	add := func(f Finding) {
 		f.ID = fmt.Sprintf("finding-%06d", len(r.Findings)+1)
 		r.Findings = append(r.Findings, f)
-		_ = key
 	}
-	type dedup struct{ indexes []int }
-	seen := map[string]*dedup{}
+	type webKey struct {
+		family, file string
+		line         int
+		weakRef      string
+	}
+	seenWeb := map[webKey]int{}
 	webFileIdentity := map[int]string{}
+	webTimeIdentity := map[int]string{}
 	refAliases := map[string]string{}
 	refAlias := func(pointer string) string {
 		if alias, ok := refAliases[pointer]; ok {
@@ -211,9 +241,9 @@ func Import(path string) (Report, error) {
 			}
 			line := intVal(m["Line"])
 			file := str(m["File"])
-			identity := family + "|" + file + "|" + fmt.Sprint(line)
+			key := webKey{family: family, file: file, line: line}
 			if file == "" || line == 0 {
-				identity = fmt.Sprintf("%s|weak|%s|%d", family, ptr, i)
+				key = webKey{family: family, weakRef: fmt.Sprintf("%s/%d", ptr, i)}
 			}
 			p := fmt.Sprintf("%s/%d", ptr, i)
 			kind := allowKind(str(m["Kind"]))
@@ -240,8 +270,7 @@ func Import(path string) (Report, error) {
 					t = q.Format(time.RFC3339Nano)
 				}
 			}
-			if d := seen[identity]; d != nil {
-				idx := d.indexes[0]
+			if idx, exists := seenWeb[key]; exists {
 				f := &r.Findings[idx]
 				f.References = append(f.References, Reference{p, refAlias(p)})
 				rawTime := str(m["EventTimeUtc"])
@@ -271,10 +300,13 @@ func Import(path string) (Report, error) {
 				r.Sources = append(r.Sources, CoverageSource{Source: family, Status: "partial", ReasonCodes: []string{"invalid_event_timestamp"}})
 			}
 			f.References[0].Alias = refAlias(p)
-			add(f, identity)
+			add(f)
 			idx := len(r.Findings) - 1
-			seen[identity] = &dedup{indexes: []int{idx}}
 			webFileIdentity[idx] = file
+			webTimeIdentity[idx] = t
+			if key.weakRef == "" {
+				seenWeb[key] = idx
+			}
 		}
 	}
 	if comp, ok := root["CompromiseAssessment"].(map[string]any); ok {
@@ -285,6 +317,7 @@ func Import(path string) (Report, error) {
 			}
 			for i, l := range locs {
 				if m, ok := l.(map[string]any); ok {
+					scope := fmt.Sprintf("iis-location-%03d", i+1)
 					processWeb(arr(m["Findings"]), fmt.Sprintf("/CompromiseAssessment/Locations/%d/Findings", i), "iis")
 					if c, ok := m["Coverage"].(map[string]any); ok {
 						counts := map[string]int{}
@@ -302,17 +335,17 @@ func Import(path string) (Report, error) {
 							status = "partial"
 							codes = append(codes, "coverage_incomplete")
 						}
-						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Status: status, ReasonCodes: codes, Counts: counts})
+						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Scope: scope, Status: status, ReasonCodes: codes, Counts: counts})
 					} else {
-						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Status: "partial", ReasonCodes: []string{"coverage_unavailable"}})
+						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Scope: scope, Status: "partial", ReasonCodes: []string{"coverage_unavailable"}})
 					}
 					if m["Truncated"] == true {
-						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Status: "partial", ReasonCodes: []string{"source_truncated"}})
+						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Scope: scope, Status: "partial", ReasonCodes: []string{"source_truncated"}})
 					} else if v, ok := m["Truncated"]; !ok || v == nil {
-						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Status: "partial", ReasonCodes: []string{"coverage_incomplete"}})
+						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Scope: scope, Status: "partial", ReasonCodes: []string{"coverage_incomplete"}})
 					}
 					if len(arr(m["Errors"])) > 0 {
-						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Status: "partial", ReasonCodes: []string{"source_errors"}})
+						r.Sources = append(r.Sources, CoverageSource{Source: "iis_web", Scope: scope, Status: "partial", ReasonCodes: []string{"source_errors"}})
 					}
 				}
 			}
@@ -350,30 +383,10 @@ func Import(path string) (Report, error) {
 			r.Sources = append(r.Sources, CoverageSource{Source: spec.name, Status: "partial", ReasonCodes: reasons})
 		}
 	}
-	for i := range r.Findings {
-		for j := i + 1; j < len(r.Findings); j++ {
-			a, b := &r.Findings[i], &r.Findings[j]
-			if a.Family != "iis" || b.Family != "iis" || webFileIdentity[i] == "" || webFileIdentity[i] != webFileIdentity[j] || a.EventTime != b.EventTime || a.Line == nil || b.Line == nil || *a.Line == *b.Line {
-				continue
-			}
-			shared := false
-			for _, x := range a.Indicators {
-				for _, y := range b.Indicators {
-					if x == y {
-						shared = true
-					}
-				}
-			}
-			if shared {
-				a.Warnings = unique(append(a.Warnings, "source_disagreement"))
-				b.Warnings = unique(append(b.Warnings, "source_disagreement"))
-			}
-		}
-	}
+	markWebDisagreements(r.Findings, webFileIdentity, webTimeIdentity)
 	we := getObj(root, "WindowsEventAssessment")
 	mode := str(we["SourceMode"])
 	if mode != "" {
-		r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Status: "read_as_reported"})
 		if s, e := str(we["StartTimeUtc"]), str(we["EndTimeUtc"]); s != "" && e != "" {
 			start, se := parseTime(s)
 			end, ee := parseTime(e)
@@ -388,17 +401,14 @@ func Import(path string) (Report, error) {
 		r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Status: "partial", ReasonCodes: []string{"coverage_unavailable"}})
 	}
 	sourceAliases := map[string]string{}
+	sourceAliasCounts := map[string]int{}
 	aliasFor := func(key, prefix string) string {
 		if alias, ok := sourceAliases[key]; ok {
 			return alias
 		}
-		n := 0
-		for k := range sourceAliases {
-			if strings.HasPrefix(sourceAliases[k], prefix+"-") {
-				n++
-			}
-		}
-		alias := fmt.Sprintf("%s-%03d", prefix, n+1)
+		sourceAliasCounts[prefix]++
+		n := sourceAliasCounts[prefix]
+		alias := fmt.Sprintf("%s-%03d", prefix, n)
 		sourceAliases[key] = alias
 		return alias
 	}
@@ -417,17 +427,22 @@ func Import(path string) (Report, error) {
 				return Report{}, errors.New("invalid record id")
 			}
 		}
-		aliasKey := "live|" + rawChannel
-		aliasPrefix := "live-source"
-		eventScope := "live"
+		aliasKey := fmt.Sprintf("unscoped-event|%d", i)
+		aliasPrefix := "unscoped-event"
+		eventScope := aliasKey
 		if archive != "" {
 			eventScope = archive
 			aliasKey = "archive|" + archive
 			aliasPrefix = "archive"
+		} else if mode == "Live" && rawChannel != "" {
+			eventScope = "live|" + rawChannel
+			aliasKey = eventScope
+			aliasPrefix = "live-source"
 		}
-		key := eventScope + "|" + rawChannel + "|" + record
-		if record == "" {
-			key += fmt.Sprintf("|weak-%d", i)
+		strongEventIdentity := record != "" && rawChannel != "" && ((mode == "PreservedEVTX" && archive != "") || (mode == "Live" && archive == ""))
+		key := fmt.Sprintf("weak-event|%d", i)
+		if strongEventIdentity {
+			key = fmt.Sprintf("%q|%q|%q", eventScope, rawChannel, record)
 		}
 		kind := allowKind(str(m["Kind"]))
 		t := ""
@@ -468,22 +483,27 @@ func Import(path string) (Report, error) {
 			}
 			continue
 		}
-		f := Finding{Family: "windows_event", Kind: kind, EventTime: t, EventTimeClaims: nonempty(t), RecordID: record, EventID: incomingID, EventIDClaims: uniqueInts(nonemptyInt(incomingID)), Indicators: ind, Channel: channel, IdentityStrength: identityStrength(record != "" && rawChannel != ""), Classifications: []string{kind}, References: []Reference{{p, alias}}}
+		f := Finding{Family: "windows_event", Kind: kind, EventTime: t, EventTimeClaims: nonempty(t), RecordID: record, EventID: incomingID, EventIDClaims: uniqueInts(nonemptyInt(incomingID)), Indicators: ind, Channel: channel, IdentityStrength: identityStrength(strongEventIdentity), Classifications: []string{kind}, References: []Reference{{p, alias}}}
 		if t == "" && str(m["EventTimeUtc"]) != "" {
 			f.Warnings = []string{"invalid_event_timestamp"}
 			r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Status: "partial", ReasonCodes: []string{"invalid_event_timestamp"}})
 		}
-		add(f, key)
-		eventIndexes[key] = len(r.Findings) - 1
+		add(f)
+		if strongEventIdentity {
+			eventIndexes[key] = len(r.Findings) - 1
+		}
 	}
-	for _, c := range arr(we["Coverage"]) {
+	for i, c := range arr(we["Coverage"]) {
 		if m, ok := c.(map[string]any); ok {
 			archive := str(m["ArchivePath"])
-			aliasKey := "live|" + str(m["Channel"])
-			aliasPrefix := "live-source"
+			aliasKey := fmt.Sprintf("unscoped-event-source|%d", i)
+			aliasPrefix := "unscoped-event-source"
 			if archive != "" {
 				aliasKey = "archive|" + archive
 				aliasPrefix = "archive"
+			} else if mode == "Live" && str(m["Channel"]) != "" {
+				aliasKey = "live|" + str(m["Channel"])
+				aliasPrefix = "live-source"
 			}
 			alias := aliasFor(aliasKey, aliasPrefix)
 			counts := map[string]int{}
@@ -494,12 +514,17 @@ func Import(path string) (Report, error) {
 			}
 			status := "partial"
 			codes := []string{}
-			if v, ok := m["EventsRead"]; !ok || v == nil {
+			eventsRead, eventsReadPresent := m["EventsRead"]
+			if !eventsReadPresent || eventsRead == nil {
 				codes = append(codes, "coverage_incomplete")
 			}
 			switch str(m["Status"]) {
 			case "Read", "NoMatchingEvents":
-				status = "read_as_reported"
+				if eventsReadPresent && eventsRead != nil && m["Truncated"] == false {
+					status = "read_as_reported"
+				} else {
+					codes = append(codes, "coverage_incomplete")
+				}
 			case "Partial":
 				codes = append(codes, "source_partial")
 			case "Unavailable":
@@ -514,7 +539,11 @@ func Import(path string) (Report, error) {
 				status = "partial"
 				codes = append(codes, "coverage_incomplete")
 			}
-			r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Scope: alias, Channel: allowChannel(str(m["Channel"])), Status: status, ReasonCodes: codes, Counts: counts})
+			if intVal(m["InvalidEvents"]) > 0 {
+				status = "partial"
+				codes = append(codes, "invalid_source_events")
+			}
+			r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Scope: alias, Channel: allowChannel(str(m["Channel"])), Status: status, ReasonCodes: unique(codes), Counts: counts})
 			if m["Truncated"] == true {
 				r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Status: "partial", ReasonCodes: []string{"source_truncated"}})
 			}
@@ -576,7 +605,7 @@ func Import(path string) (Report, error) {
 					continue
 				}
 			}
-			add(Finding{Family: "file", Kind: "match", IdentityStrength: identityStrength(file != "" && digest != ""), FileSHA256: strings.ToLower(digest), Indicators: ind, Classifications: []string{"match"}, References: []Reference{{p, alias}}}, key)
+			add(Finding{Family: "file", Kind: "match", IdentityStrength: identityStrength(file != "" && digest != ""), FileSHA256: strings.ToLower(digest), Indicators: ind, Classifications: []string{"match"}, References: []Reference{{p, alias}}})
 			if file != "" && digest != "" {
 				fileIndexes[key] = len(r.Findings) - 1
 			}
@@ -696,18 +725,13 @@ func Import(path string) (Report, error) {
 	if len(r.Findings) > 0 {
 		r.Incident = "review_required"
 	}
-	if len(r.Findings) > 0 {
-		r.Coverage = "read_as_reported"
-	}
-	if version == "1.5" && len(r.Findings) > 0 {
-		r.Coverage = "partial"
-		r.Sources = append(r.Sources, CoverageSource{Source: "iis", Status: "partial", ReasonCodes: []string{"historical_retention_unknown"}})
-	}
+	r.Sources = normalizeCoverageSources(r.Sources)
+	r.Coverage = calculateEvidenceCoverage(r.Sources)
 	for _, s := range r.Sources {
 		if d, ok := s.Counts["rows_in_window"]; ok {
-			for key, n := range s.Counts {
-				if strings.HasPrefix(key, "rows_with_") {
-					r.Metrics = append(r.Metrics, CoverageMetric{Source: s.Source, Field: strings.TrimPrefix(key, "rows_with_"), Numerator: n, Denominator: d, Ratio: ratio(n, d)})
+			for key, field := range webCoverageMetrics {
+				if n, exists := s.Counts[key]; exists {
+					r.Metrics = append(r.Metrics, CoverageMetric{Source: s.Source, Scope: s.Scope, Field: field, Numerator: n, Denominator: d, Ratio: ratio(n, d)})
 				}
 			}
 		}
@@ -716,21 +740,25 @@ func Import(path string) (Report, error) {
 		if r.Metrics[i].Source != r.Metrics[j].Source {
 			return r.Metrics[i].Source < r.Metrics[j].Source
 		}
+		if r.Metrics[i].Scope != r.Metrics[j].Scope {
+			return r.Metrics[i].Scope < r.Metrics[j].Scope
+		}
 		return r.Metrics[i].Field < r.Metrics[j].Field
 	})
-	for _, source := range r.Sources {
-		if source.Status == "partial" {
-			r.Coverage = "partial"
-		}
-	}
-	if len(r.Findings) == 0 {
-		r.Coverage = "unavailable"
-	}
 	r.UniqueRecords = len(r.Findings)
-	sort.Slice(r.Findings, func(i, j int) bool {
+	sort.SliceStable(r.Findings, func(i, j int) bool {
 		a, b := r.Findings[i], r.Findings[j]
-		if a.EventTime != b.EventTime {
-			return a.EventTime < b.EventTime
+		at, aok := parseTime(a.EventTime)
+		bt, bok := parseTime(b.EventTime)
+		if aok != nil || bok != nil {
+			if aok == nil {
+				return true
+			}
+			if bok == nil {
+				return false
+			}
+		} else if !at.Equal(bt) {
+			return at.Before(bt)
 		}
 		if a.Family != b.Family {
 			return a.Family < b.Family
@@ -738,6 +766,156 @@ func Import(path string) (Report, error) {
 		return a.ID < b.ID
 	})
 	return r, nil
+}
+
+func calculateEvidenceCoverage(sources []CoverageSource) string {
+	observed, gap := false, false
+	for _, source := range sources {
+		if !isEvidenceSource(source.Source) {
+			continue
+		}
+		if source.Status != "read_as_reported" {
+			gap = true
+		}
+		for _, key := range []string{"rows_in_window", "events_read", "files", "files_completed"} {
+			if source.Counts[key] > 0 {
+				observed = true
+				break
+			}
+		}
+	}
+	if !observed {
+		return "unavailable"
+	}
+	if gap {
+		return "partial"
+	}
+	return "read_as_reported"
+}
+
+func normalizeCoverageSources(sources []CoverageSource) []CoverageSource {
+	indices := make(map[string]int, len(sources))
+	out := make([]CoverageSource, 0, len(sources))
+	for _, source := range sources {
+		key := source.Source + "\x00" + source.Scope + "\x00" + source.Channel
+		if index, ok := indices[key]; ok {
+			current := &out[index]
+			if source.Status == "partial" || current.Status == "partial" {
+				current.Status = "partial"
+			} else if current.Status != source.Status {
+				current.Status = "partial"
+			}
+			current.ReasonCodes = unique(append(current.ReasonCodes, source.ReasonCodes...))
+			if current.Counts == nil && source.Counts != nil {
+				current.Counts = make(map[string]int, len(source.Counts))
+			}
+			for name, value := range source.Counts {
+				if prior, exists := current.Counts[name]; exists && prior != value {
+					current.Status = "partial"
+					current.ReasonCodes = unique(append(current.ReasonCodes, "coverage_count_disagreement"))
+					delete(current.Counts, name)
+				} else if !exists {
+					current.Counts[name] = value
+				}
+			}
+			continue
+		}
+		source.ReasonCodes = unique(source.ReasonCodes)
+		indices[key] = len(out)
+		out = append(out, source)
+	}
+	return out
+}
+
+func isEvidenceSource(source string) bool {
+	switch source {
+	case "iis_web", "iis", "httperr", "windows_events", "file_evidence", "iis_log_discovery", "configuration", "exposure":
+		return true
+	default:
+		return false
+	}
+}
+
+func markWebDisagreements(findings []Finding, files, times map[int]string) {
+	type groupKey struct{ file, eventTime, indicator string }
+	type representation struct {
+		lines   map[int]bool
+		indices map[int]bool
+	}
+	type representations struct {
+		aggregate representation
+		location  representation
+	}
+	newRep := func() representation {
+		return representation{lines: make(map[int]bool), indices: make(map[int]bool)}
+	}
+	var hasAggregate, hasLocation bool
+	for i := range findings {
+		for _, reference := range findings[i].References {
+			hasAggregate = hasAggregate || strings.HasPrefix(reference.Pointer, "/CompromiseAssessment/Findings/")
+			hasLocation = hasLocation || strings.HasPrefix(reference.Pointer, "/CompromiseAssessment/Locations/")
+		}
+		if hasAggregate && hasLocation {
+			break
+		}
+	}
+	if !hasAggregate || !hasLocation {
+		return
+	}
+	groups := make(map[groupKey]*representations)
+	for i := range findings {
+		f := &findings[i]
+		if f.Family != "iis" || files[i] == "" || f.Line == nil {
+			continue
+		}
+		aggregate, location := false, false
+		for _, reference := range f.References {
+			aggregate = aggregate || strings.HasPrefix(reference.Pointer, "/CompromiseAssessment/Findings/")
+			location = location || strings.HasPrefix(reference.Pointer, "/CompromiseAssessment/Locations/")
+		}
+		if !aggregate && !location {
+			continue
+		}
+		for _, indicator := range f.Indicators {
+			key := groupKey{files[i], times[i], indicator}
+			group := groups[key]
+			if group == nil {
+				group = &representations{aggregate: newRep(), location: newRep()}
+				groups[key] = group
+			}
+			if aggregate {
+				group.aggregate.lines[*f.Line] = true
+				group.aggregate.indices[i] = true
+			}
+			if location {
+				group.location.lines[*f.Line] = true
+				group.location.indices[i] = true
+			}
+		}
+	}
+	for _, group := range groups {
+		if len(group.aggregate.lines) == 0 || len(group.location.lines) == 0 || sameLineSet(group.aggregate.lines, group.location.lines) {
+			continue
+		}
+		for i := range group.aggregate.indices {
+			findings[i].Warnings = unique(append(findings[i].Warnings, "source_disagreement"))
+		}
+		for i := range group.location.indices {
+			findings[i].Warnings = unique(append(findings[i].Warnings, "source_disagreement"))
+		}
+	}
+}
+
+func sameLineSet(a, b map[int]bool) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for line := range a {
+		if !b[line] {
+			return false
+		}
+	}
+	return true
 }
 func duplicates(b []byte) error {
 	d := json.NewDecoder(bytes.NewReader(b))
@@ -1364,31 +1542,59 @@ func nonemptyInt(v *int) []int {
 	return []int{*v}
 }
 
-var page = template.Must(template.New("report").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><title>CaseLantern advisory report</title><style>body{font:16px system-ui;max-width:960px;margin:auto;padding:1rem;color:#18212b}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere;margin:0 0 1.5rem}th,td{border:1px solid #899;padding:.5rem;text-align:left}h1,h2{line-height:1.2}@media print{body{max-width:none}}</style></head><body><h1>CaseLantern advisory report</h1><h2>Investigation status: {{.Incident}}</h2><p>Coverage: {{.Coverage}} · Unique records: {{.UniqueRecords}}</p><h2>Coverage gaps and next steps</h2><p>Historical retention and active remediation verification are unknown. Review source material and corroborate leads independently.</p><h3>Coverage by source</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Channel</th><th>Status</th><th>Reason codes</th><th>Counts</th></tr></thead><tbody>{{range .Sources}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Channel}}</td><td>{{.Status}}</td><td>{{range .ReasonCodes}}{{.}} {{end}}</td><td>{{range $key,$value := .Counts}}{{$key}}: {{$value}} {{end}}</td></tr>{{end}}</tbody></table><h3>Field coverage</h3><table><thead><tr><th>Source</th><th>Field</th><th>Count</th><th>Coverage ratio</th></tr></thead><tbody>{{range .Metrics}}<tr><td>{{.Source}}</td><td>{{.Field}}</td><td>{{.Numerator}} / {{.Denominator}}</td><td>{{.Ratio}}</td></tr>{{end}}</tbody></table><h2>Timeline and source references</h2><table><thead><tr><th>Time (UTC)</th><th>Family</th><th>Classification</th><th>Indicators</th><th>Line</th><th>Event ID</th><th>Record ID</th><th>Reported file SHA-256</th><th>References</th></tr></thead><tbody>{{range .Findings}}<tr><td>{{.EventTime}}</td><td>{{.Family}}</td><td>{{range .Classifications}}{{.}} {{end}}</td><td>{{range .Indicators}}{{.}} {{end}}</td><td>{{.Line}}</td><td>{{.EventID}}</td><td>{{.RecordID}}</td><td>{{.FileSHA256}}</td><td>{{range .References}}{{.Pointer}} {{end}}</td></tr>{{end}}</tbody></table><h2>Servicing, restart, and verification</h2><p>Applicability: {{.Applicability}} · Change claim: {{.Change}} · Restart: {{.Restart}} · Verification: {{.Verification}}</p><h3>Imported disposition claims</h3><table><thead><tr><th>Advisory</th><th>Remediation status</th><th>Baseline statuses</th><th>Restart claim</th><th>Source reference</th></tr></thead><tbody>{{range .Dispositions}}<tr><td>{{.Advisory}}</td><td>{{.Status}}</td><td>{{range .BaselineStatuses}}{{.}} {{end}}</td><td>{{.Restart}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table><h3>Applicability and restart claims</h3><table><thead><tr><th>Claim family</th><th>Value</th><th>Source reference</th></tr></thead><tbody>{{range .ApplicabilityClaims}}<tr><td>applicability</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .ChangeClaims}}<tr><td>change</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .RestartClaims}}<tr><td>restart</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table>{{if .EventWindows}}<h2>Event windows</h2><ul>{{range .EventWindows}}<li>{{.}}</li>{{end}}</ul>{{end}}</body></html>`))
+var page = template.Must(template.New("report").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><title>CaseLantern advisory report</title><style>body{font:16px system-ui;max-width:960px;margin:auto;padding:1rem;color:#18212b}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere;margin:0 0 1.5rem}th,td{border:1px solid #899;padding:.5rem;text-align:left}h1,h2{line-height:1.2}@media print{body{max-width:none}}</style></head><body><h1>CaseLantern advisory report</h1><h2>Investigation status: {{.Incident}}</h2><p>Coverage: {{.Coverage}} · Unique records: {{.UniqueRecords}}</p><h2>Coverage gaps and next steps</h2><p>Active remediation verification is unknown. Review source material and corroborate leads independently.</p><h3>Report limitations</h3><ul>{{range .Limitations}}<li>{{.}}</li>{{end}}</ul><h3>Coverage by source</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Channel</th><th>Status</th><th>Reason codes</th><th>Counts</th></tr></thead><tbody>{{range .Sources}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Channel}}</td><td>{{.Status}}</td><td>{{range .ReasonCodes}}{{.}} {{end}}</td><td>{{range $key,$value := .Counts}}{{$key}}: {{$value}} {{end}}</td></tr>{{end}}</tbody></table><h3>Field coverage</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Field</th><th>Count</th><th>Coverage ratio</th></tr></thead><tbody>{{range .Metrics}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Field}}</td><td>{{.Numerator}} / {{.Denominator}}</td><td>{{.Ratio}}</td></tr>{{end}}</tbody></table><h2>Timeline and source references</h2><table><thead><tr><th>Time (UTC)</th><th>Time claims</th><th>Family</th><th>Classification</th><th>Indicators</th><th>Line</th><th>Event ID</th><th>Event ID claims</th><th>Record ID</th><th>Reported file SHA-256</th><th>Warnings</th><th>References</th></tr></thead><tbody>{{range .Findings}}<tr><td>{{.EventTime}}</td><td>{{range .EventTimeClaims}}{{.}} {{end}}</td><td>{{.Family}}</td><td>{{range .Classifications}}{{.}} {{end}}</td><td>{{range .Indicators}}{{.}} {{end}}</td><td>{{.Line}}</td><td>{{.EventID}}</td><td>{{range .EventIDClaims}}{{.}} {{end}}</td><td>{{.RecordID}}</td><td>{{.FileSHA256}}</td><td>{{range .Warnings}}{{.}} {{end}}</td><td>{{range .References}}{{.Pointer}} {{end}}</td></tr>{{end}}</tbody></table><h2>Servicing, restart, and verification</h2><p>Applicability: {{.Applicability}} · Change claim: {{.Change}} · Restart: {{.Restart}} · Verification: {{.Verification}}</p><h3>Imported disposition claims</h3><table><thead><tr><th>Advisory</th><th>Remediation status</th><th>Baseline statuses</th><th>Restart claim</th><th>Source reference</th></tr></thead><tbody>{{range .Dispositions}}<tr><td>{{.Advisory}}</td><td>{{.Status}}</td><td>{{range .BaselineStatuses}}{{.}} {{end}}</td><td>{{.Restart}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table><h3>Applicability and restart claims</h3><table><thead><tr><th>Claim family</th><th>Value</th><th>Source reference</th></tr></thead><tbody>{{range .ApplicabilityClaims}}<tr><td>applicability</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .ChangeClaims}}<tr><td>change</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .RestartClaims}}<tr><td>restart</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table>{{if .EventWindows}}<h2>Event windows</h2><ul>{{range .EventWindows}}<li>{{.}}</li>{{end}}</ul>{{end}}</body></html>`))
 
 func Write(dir string, r Report) error {
 	b, e := json.MarshalIndent(r, "", "  ")
 	if e != nil {
 		return e
 	}
-	if e = exclusive(filepath.Join(dir, "report.json"), append(b, '\n')); e != nil {
+	jsonPath := filepath.Join(dir, "report.json")
+	jsonInfo, e := exclusive(jsonPath, append(b, '\n'))
+	if e != nil {
 		return e
 	}
 	var h bytes.Buffer
 	if e = page.Execute(&h, r); e != nil {
+		removeIfSame(jsonPath, jsonInfo)
 		return e
 	}
-	return exclusive(filepath.Join(dir, "report.html"), h.Bytes())
+	if _, e = exclusive(filepath.Join(dir, "report.html"), h.Bytes()); e != nil {
+		removeIfSame(jsonPath, jsonInfo)
+		return e
+	}
+	return nil
 }
-func exclusive(path string, b []byte) error {
+func exclusive(path string, b []byte) (os.FileInfo, error) {
 	f, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if e != nil {
-		return e
+		return nil, e
 	}
+	info, statErr := f.Stat()
 	_, e = f.Write(b)
 	ce := f.Close()
-	if e != nil {
-		return e
+	if e == nil {
+		e = statErr
 	}
-	return ce
+	if e != nil {
+		if info != nil {
+			removeIfSame(path, info)
+		}
+		return nil, e
+	}
+	if ce != nil {
+		removeIfSame(path, info)
+		return nil, ce
+	}
+	return info, nil
+}
+
+func removeIfSame(path string, created os.FileInfo) {
+	if created == nil {
+		return
+	}
+	current, err := os.Lstat(path)
+	if err == nil && os.SameFile(created, current) {
+		_ = os.Remove(path)
+	}
 }

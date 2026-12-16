@@ -40,6 +40,7 @@
   "sources": [
     {
       "source": "iis_web",
+      "scope": "iis-location-001",
       "status": "partial",
       "reason_codes": [
         "coverage_incomplete"
@@ -53,10 +54,6 @@
         "rows_with_user_agent": 3,
         "rows_without_valid_timestamp": 0
       }
-    },
-    {
-      "source": "windows_events",
-      "status": "read_as_reported"
     },
     {
       "source": "windows_events",
@@ -117,13 +114,6 @@
       "counts": {
         "checks": 1
       }
-    },
-    {
-      "source": "iis",
-      "status": "partial",
-      "reason_codes": [
-        "historical_retention_unknown"
-      ]
     }
   ],
   "catalog": {
@@ -134,6 +124,9 @@
   "change": "unknown",
   "restart": "pending",
   "verification": "unknown",
+  "limitations": [
+    "historical_retention_unknown"
+  ],
   "event_windows": [
     "2026-12-16T00:00:00Z/2026-12-16T04:00:00Z"
   ],
@@ -147,6 +140,7 @@
     },
     {
       "source": "iis_web",
+      "scope": "iis-location-001",
       "field": "client_ip_address",
       "numerator": 6,
       "denominator": 6,
@@ -154,13 +148,7 @@
     },
     {
       "source": "iis_web",
-      "field": "invalid_layout",
-      "numerator": 0,
-      "denominator": 6,
-      "ratio": "0/6 (0%)"
-    },
-    {
-      "source": "iis_web",
+      "scope": "iis-location-001",
       "field": "user_agent",
       "numerator": 3,
       "denominator": 6,

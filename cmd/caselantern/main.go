@@ -4,7 +4,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/SecuritahGuy/caselantern/internal/report"
@@ -44,6 +43,10 @@ func run(args []string) int {
 	}
 	r, err := report.Import(*input)
 	if err != nil {
+		if report.IsInputIOError(err) {
+			fmt.Fprintln(os.Stderr, "input_io_error")
+			return 3
+		}
 		fmt.Fprintln(os.Stderr, "import_rejected:", safeError(err))
 		return 2
 	}
@@ -55,20 +58,27 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, "output_conflict_or_io_error")
 		return 3
 	}
-	ok := false
-	defer func() {
-		if !ok {
-			_ = os.Remove(filepath.Join(*out, "report.json"))
-			_ = os.Remove(filepath.Join(*out, "report.html"))
-			_ = os.Remove(*out)
-		}
-	}()
+	outputInfo, err := os.Lstat(*out)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "output_io_error")
+		return 3
+	}
 	if err = report.Write(*out, r); err != nil {
+		removeCreatedEmptyDirectory(*out, outputInfo)
 		fmt.Fprintln(os.Stderr, "output_write_error")
 		return 3
 	}
-	ok = true
 	fmt.Printf("Report ready: %d unique records; coverage %s; incident %s\n", r.UniqueRecords, r.Coverage, r.Incident)
 	return 0
 }
 func safeError(error) string { return "invalid_or_unsupported_input" }
+
+func removeCreatedEmptyDirectory(path string, created os.FileInfo) {
+	if created == nil || !created.IsDir() {
+		return
+	}
+	current, err := os.Lstat(path)
+	if err == nil && os.SameFile(created, current) {
+		_ = os.Remove(path)
+	}
+}

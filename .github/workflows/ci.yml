@@ -14,18 +14,68 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Initialize SHA-256 checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           git init --object-format=sha256
           git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
           git fetch --no-tags --depth=1 origin "${{ github.ref }}"
           git checkout --detach FETCH_HEAD
-      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            echo "checkout_sha_mismatch"
+            exit 1
+          fi
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c3 # v6.1.0
         with:
           go-version-file: go.mod
           cache: false
+      - name: Check formatting
+        shell: bash
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [[ -n "$unformatted" ]]; then
+            echo "$unformatted"
+            exit 1
+          fi
       - name: Test
         run: go test ./...
       - name: Vet
         run: go vet ./...
-      - name: Build without cgo
-        run: go build -trimpath ./cmd/caselantern
+      - name: Build and smoke test without cgo
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          binary=caselantern-smoke
+          if [[ "$RUNNER_OS" == "Windows" ]]; then binary=caselantern-smoke.exe; fi
+          go build -trimpath -o "$binary" ./cmd/caselantern
+          "./$binary" version
+  race:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Initialize SHA-256 checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git fetch --no-tags --depth=1 origin "${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            echo "checkout_sha_mismatch"
+            exit 1
+          fi
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c3 # v6.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Race test with cgo
+        env:
+          CGO_ENABLED: "1"
+        run: go test -race ./...
