@@ -118,6 +118,7 @@ func TestGoldenReport(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	want = bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))
 	if !bytes.Equal(got, want) {
 		t.Fatal("sample report differs from deterministic golden output")
 	}
