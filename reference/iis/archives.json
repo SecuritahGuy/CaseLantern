@@ -1,0 +1,55 @@
+{
+  "CollectedAtUtc": "2026-12-16T04:00:10.0000000Z",
+  "IndicatorCatalog": {
+    "Status": "Loaded",
+    "AsOf": "2026-12-14",
+    "Errors": []
+  },
+  "SchemaVersion": "1.0",
+  "WindowsEventAssessment": {
+    "StartTimeUtc": "2026-12-16T00:00:00.0000000Z",
+    "EndTimeUtc": "2026-12-16T04:00:00.0000000Z",
+    "SourceMode": "PreservedEVTX",
+    "Status": "NotInvestigated",
+    "Coverage": [
+      {
+        "ArchivePath": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\A.evtx",
+        "Status": "Read",
+        "EventsRead": 1,
+        "EventsWithProcessLineage": 1,
+        "EventsWithSHA256": 1,
+        "InvalidEvents": 0,
+        "Truncated": false
+      },
+      {
+        "ArchivePath": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\B.evtx",
+        "Status": "Read",
+        "EventsRead": 1,
+        "EventsWithProcessLineage": 1,
+        "EventsWithSHA256": 1,
+        "InvalidEvents": 0,
+        "Truncated": false
+      }
+    ],
+    "Findings": [
+      {
+        "ArchivePath": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\A.evtx",
+        "RecordId": 9007199254740993,
+        "Channel": "Microsoft-Windows-Sysmon/Operational",
+        "EventId": 1,
+        "EventTimeUtc": "2026-12-16T01:42:19.0000000Z",
+        "Kind": "BehavioralLead",
+        "Reason": "PRIVATE_FIXTURE_DO_NOT_EXPORT"
+      },
+      {
+        "ArchivePath": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\B.evtx",
+        "RecordId": 9007199254740993,
+        "Channel": "Microsoft-Windows-Sysmon/Operational",
+        "EventId": 1,
+        "EventTimeUtc": "2026-12-16T01:42:19.0000000Z",
+        "Kind": "BehavioralLead",
+        "Reason": "PRIVATE_FIXTURE_DO_NOT_EXPORT"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "CollectedAtUtc": "2026-12-16T04:00:10.0000000Z",
+  "IndicatorCatalog": {
+    "Status": "Unavailable",
+    "AsOf": null,
+    "Errors": [
+      "PRIVATE_FIXTURE_DO_NOT_EXPORT"
+    ]
+  },
+  "SchemaVersion": "1.0",
+  "WindowsEventAssessment": {
+    "StartTimeUtc": "2026-12-16T00:00:00.0000000Z",
+    "EndTimeUtc": "2026-12-16T04:00:00.0000000Z",
+    "SourceMode": "PreservedEVTX",
+    "Status": "NotInvestigated",
+    "Coverage": [
+      {
+        "ArchivePath": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\A.evtx",
+        "Status": "NoMatchingEvents",
+        "EventsRead": 0,
+        "Truncated": false
+      }
+    ],
+    "Findings": []
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "schema": "advisory-report/v1alpha1",
+  "engine_version": "0.1.0",
+  "source_kind": "iis_sentinel",
+  "source_schema": "1.5",
+  "input_sha256": "8b22e4f7521d88be5d9f1e577afc67200e4fc3a9182e7aa9afdf8a491a5d7cbc",
+  "collected_at": "2026-12-16T04:00:10Z",
+  "coverage": "partial",
+  "incident": "review_required",
+  "unique_records": 1,
+  "findings": [
+    {
+      "id": "finding-000001",
+      "family": "iis",
+      "kind": "ReportedIndicator",
+      "event_time": "2026-12-16T01:42:19Z",
+      "line": 5,
+      "indicators": [
+        "training-peer"
+      ],
+      "classifications": [
+        "ReportedIndicator"
+      ],
+      "identity_strength": "strong",
+      "references": [
+        {
+          "pointer": "/CompromiseAssessment/Findings/0",
+          "alias": "ref-000001"
+        },
+        {
+          "pointer": "/CompromiseAssessment/Locations/0/Findings/0",
+          "alias": "ref-000002"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source": "iis_web",
+      "status": "read_as_reported",
+      "counts": {
+        "files_completed": 1,
+        "files_discovered": 1,
+        "rows_in_window": 6,
+        "rows_with_client_ip_address": 6,
+        "rows_with_invalid_layout": 0,
+        "rows_with_user_agent": 3,
+        "rows_without_valid_timestamp": 0
+      }
+    },
+    {
+      "source": "windows_events",
+      "status": "read_as_reported"
+    },
+    {
+      "source": "windows_events",
+      "scope": "live-source-001",
+      "channel": "Security",
+      "status": "read_as_reported",
+      "counts": {
+        "events_read": 1
+      }
+    },
+    {
+      "source": "windows_events",
+      "scope": "live-source-002",
+      "channel": "Microsoft-Windows-Sysmon/Operational",
+      "status": "partial",
+      "reason_codes": [
+        "source_unavailable"
+      ],
+      "counts": {
+        "events_read": 0
+      }
+    },
+    {
+      "source": "windows_events",
+      "status": "partial",
+      "reason_codes": [
+        "source_unavailable"
+      ]
+    },
+    {
+      "source": "httperr",
+      "status": "read_as_reported",
+      "counts": {
+        "files_completed": 1,
+        "files_discovered": 1,
+        "rows_in_window": 1,
+        "rows_with_client_ip_address": 1
+      }
+    },
+    {
+      "source": "indicator_catalog",
+      "status": "read_as_reported"
+    },
+    {
+      "source": "applicability",
+      "status": "read_as_reported",
+      "counts": {
+        "checks": 1
+      }
+    },
+    {
+      "source": "iis",
+      "status": "partial",
+      "reason_codes": [
+        "historical_retention_unknown"
+      ]
+    }
+  ],
+  "catalog": {
+    "as_of": "2026-12-14",
+    "status": "loaded"
+  },
+  "applicability": "unknown",
+  "change": "unknown",
+  "restart": "pending",
+  "verification": "unknown",
+  "event_windows": [
+    "2026-12-16T00:00:00Z/2026-12-16T04:00:00Z"
+  ],
+  "metrics": [
+    {
+      "source": "httperr",
+      "field": "client_ip_address",
+      "numerator": 1,
+      "denominator": 1,
+      "ratio": "1/1 (100%)"
+    },
+    {
+      "source": "iis_web",
+      "field": "client_ip_address",
+      "numerator": 6,
+      "denominator": 6,
+      "ratio": "6/6 (100%)"
+    },
+    {
+      "source": "iis_web",
+      "field": "invalid_layout",
+      "numerator": 0,
+      "denominator": 6,
+      "ratio": "0/6 (0%)"
+    },
+    {
+      "source": "iis_web",
+      "field": "user_agent",
+      "numerator": 3,
+      "denominator": 6,
+      "ratio": "3/6 (50%)"
+    }
+  ],
+  "applicability_claims": [
+    "baselineobserved"
+  ],
+  "restart_claims": [
+    "pending"
+  ],
+  "dispositions": [
+    {
+      "advisory": "CVE-2026-105519",
+      "status": "unknown",
+      "baseline_statuses": [
+        "baselineobserved"
+      ],
+      "restart": "pending"
+    }
+  ]
+}

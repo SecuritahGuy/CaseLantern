@@ -1,0 +1,12 @@
+api: pilot/v1
+id: iis-web-review
+version: "0.1.0"
+source: iis.w3c
+checks:
+  - field: client.ip
+    equals: "192.0.2.44"
+    id: training-peer
+  - field: user_agent
+    equals: "TrainingClient/1.0"
+    id: training-agent
+review: windows.iis.servicing

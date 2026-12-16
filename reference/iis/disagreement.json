@@ -1,0 +1,169 @@
+{
+  "CollectedAtUtc": "2026-12-16T04:00:10.0000000Z",
+  "IndicatorCatalog": {
+    "Status": "Loaded",
+    "AsOf": "2026-12-14",
+    "Errors": []
+  },
+  "SchemaVersion": "1.5",
+  "Exposure": {
+    "ComputerName": "PRIVATE_FIXTURE_DO_NOT_EXPORT",
+    "Errors": []
+  },
+  "PatchCompliance": {
+    "Applicability": {
+      "Checks": [
+        {
+          "Component": "Windows OOB baseline (CVE-2026-105519)",
+          "Status": "BaselineObserved"
+        }
+      ],
+      "ApplicabilityStatus": "Unknown"
+    },
+    "RebootStatus": "Pending",
+    "Errors": []
+  },
+  "Configuration": {
+    "Errors": []
+  },
+  "IISLogDiscovery": {
+    "Errors": []
+  },
+  "CompromiseAssessment": {
+    "Status": "NotInvestigated",
+    "Findings": [
+      {
+        "File": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\site.log",
+        "Line": 7,
+        "EventTimeUtc": "2026-12-16T01:42:19.0000000Z",
+        "Kind": "ReportedIndicator",
+        "Reason": "<script>PRIVATE_FIXTURE_DO_NOT_EXPORT</script>",
+        "Indicator": {
+          "Id": "training-peer",
+          "CVE": "CVE-2026-142748",
+          "Source": "https://example.invalid/training"
+        },
+        "Indicators": [
+          {
+            "Id": "training-peer",
+            "CVE": "CVE-2026-142748",
+            "Source": "https://example.invalid/training"
+          }
+        ]
+      }
+    ],
+    "Locations": [
+      {
+        "StartTimeUtc": "2026-12-16T00:00:00.0000000Z",
+        "EndTimeUtc": "2026-12-16T04:00:00.0000000Z",
+        "LogFormat": "W3C",
+        "LogPath": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT",
+        "Status": "NotInvestigated",
+        "Coverage": {
+          "FilesDiscovered": 1,
+          "FilesCompleted": 1,
+          "RowsInWindow": 6,
+          "RowsWithClientIPAddress": 6,
+          "RowsWithUserAgent": 3,
+          "RowsWithInvalidLayout": 0,
+          "RowsWithoutValidTimestamp": 0
+        },
+        "Truncated": false,
+        "Errors": [],
+        "Findings": [
+          {
+            "File": "C:\\PRIVATE_FIXTURE_DO_NOT_EXPORT\\site.log",
+            "Line": 5,
+            "EventTimeUtc": "2026-12-16T01:42:19.0000000Z",
+            "Kind": "ReportedIndicator",
+            "Reason": "<script>PRIVATE_FIXTURE_DO_NOT_EXPORT</script>",
+            "Indicator": {
+              "Id": "training-peer",
+              "CVE": "CVE-2026-142748",
+              "Source": "https://example.invalid/training"
+            },
+            "Indicators": [
+              {
+                "Id": "training-peer",
+                "CVE": "CVE-2026-142748",
+                "Source": "https://example.invalid/training"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Errors": []
+  },
+  "HttpErrAssessment": {
+    "StartTimeUtc": "2026-12-16T00:00:00.0000000Z",
+    "EndTimeUtc": "2026-12-16T04:00:00.0000000Z",
+    "LogFormat": "HTTPERR",
+    "Status": "NotInvestigated",
+    "Findings": [],
+    "Truncated": false,
+    "Errors": [],
+    "Coverage": {
+      "FilesDiscovered": 1,
+      "FilesCompleted": 1,
+      "RowsInWindow": 1,
+      "RowsWithClientIPAddress": 1
+    }
+  },
+  "WindowsEventAssessment": {
+    "StartTimeUtc": "2026-12-16T00:00:00.0000000Z",
+    "EndTimeUtc": "2026-12-16T04:00:00.0000000Z",
+    "SourceMode": "Live",
+    "Status": "NotInvestigated",
+    "Coverage": [
+      {
+        "Channel": "Security",
+        "EventId": 4688,
+        "Status": "Read",
+        "EventsRead": 1,
+        "Truncated": false
+      },
+      {
+        "Channel": "Microsoft-Windows-Sysmon/Operational",
+        "EventId": 1,
+        "Status": "Unavailable",
+        "EventsRead": 0,
+        "Truncated": false,
+        "Error": "PRIVATE_FIXTURE_DO_NOT_EXPORT"
+      }
+    ],
+    "Findings": []
+  },
+  "FileEvidence": {
+    "Files": [],
+    "Errors": []
+  },
+  "RestartEvidence": {
+    "Status": "Pending"
+  },
+  "RemediationDispositions": [
+    {
+      "CVE": "CVE-2026-105519",
+      "RemediationStatus": "Unknown",
+      "BaselineEvidence": [
+        {
+          "Component": "Windows OOB baseline (CVE-2026-105519)",
+          "Status": "BaselineObserved"
+        }
+      ],
+      "RebootStatus": "Pending",
+      "EvidenceGaps": [
+        "Activation unverified."
+      ]
+    }
+  ],
+  "IncidentDisposition": {
+    "Status": "InvestigationRequired",
+    "Signals": [
+      {
+        "Source": "IIS",
+        "Kind": "ReportedIndicator"
+      }
+    ]
+  }
+}

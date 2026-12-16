@@ -1,0 +1,58 @@
+{
+  "full.json": {
+    "input_sha256": "8b22e4f7521d88be5d9f1e577afc67200e4fc3a9182e7aa9afdf8a491a5d7cbc",
+    "exit": 0,
+    "unique_records": 1,
+    "coverage": "partial",
+    "incident": "review_required",
+    "assertion": "Retain both references to line 5. Show 3/6 agent coverage, the unavailable channel, observed baseline and pending restart. Verification stays unknown."
+  },
+  "archives.json": {
+    "input_sha256": "aecc69c0031a894f80e17525b0322fba79665e891210ae55f8284040bcee26f1",
+    "exit": 0,
+    "unique_records": 2,
+    "coverage": "read_as_reported",
+    "incident": "review_required",
+    "assertion": "Preserve distinct archive aliases, identical channel and decimal string record ID 9007199254740993. Host posture is unknown."
+  },
+  "empty.json": {
+    "input_sha256": "da8c16490d25fe84338d288f1a79b358d0b9324e0f02f256482d4b80a2450910",
+    "exit": 0,
+    "unique_records": 0,
+    "coverage": "unavailable",
+    "incident": "undetermined",
+    "assertion": "Retain missing catalog and empty search. No incident clearance."
+  },
+  "disagreement.json": {
+    "input_sha256": "5d23ae6688b5ddbd5f342c4310fc56d73eddc0059534f7a1efec9bf6e72c4659",
+    "exit": 0,
+    "unique_records": 2,
+    "coverage": "partial",
+    "incident": "review_required",
+    "assertion": "Preserve both line references. Add source_disagreement. The incident summary count cannot replace evidence."
+  },
+  "truncated.json": {
+    "input_sha256": "d3fa05015caed77d94dc58e90448708e0344f9d1a0db003ece7a5741bec30d11",
+    "exit": 0,
+    "unique_records": 2,
+    "coverage": "partial",
+    "incident": "review_required",
+    "assertion": "Keep both findings and record source_truncated independently of any renderer limit."
+  },
+  "unknown.json": {
+    "input_sha256": "11fbc4cb05055e20b24dd1ac38da1f70ee3d5bbfcaeac31f0f710fe90f914766",
+    "exit": 2,
+    "unique_records": null,
+    "coverage": null,
+    "incident": null,
+    "assertion": "Unsupported version. No successful output."
+  },
+  "duplicate.json": {
+    "input_sha256": "9850c8db7b151078da76a45740396e79c262c01a1d51bd7baf4e699c9e9221c0",
+    "exit": 2,
+    "unique_records": null,
+    "coverage": null,
+    "incident": null,
+    "assertion": "Duplicate key. No successful output."
+  }
+}

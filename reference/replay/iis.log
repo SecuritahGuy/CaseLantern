@@ -1,0 +1,10 @@
+#Software: Synthetic IIS training fixture
+#Fields: date time c-ip cs-uri-stem cs(User-Agent)
+2026-12-15 23:59:59 192.0.2.44 /old TrainingClient/1.0
+2026-12-16 00:05:22 198.51.100.9 /home Browser
+2026-12-16 01:42:19 192.0.2.44 /private TrainingClient/1.0
+2026-12-16 02:01:04 198.51.100.9 /health Browser
+#Fields: date time cs-uri-stem c-ip
+2026-12-16 03:08:59 /catalog 203.0.113.6
+2026-12-16 03:09:01 /support ::ffff:192.0.2.44
+2026-12-16 03:15:22 /store 203.0.113.8

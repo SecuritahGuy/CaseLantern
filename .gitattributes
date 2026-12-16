@@ -1,0 +1,2 @@
+reference/iis/*.json -text
+reference/replay/* -text
