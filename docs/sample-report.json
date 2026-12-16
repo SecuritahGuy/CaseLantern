@@ -14,6 +14,9 @@
       "family": "iis",
       "kind": "ReportedIndicator",
       "event_time": "2026-12-16T01:42:19Z",
+      "event_time_claims": [
+        "2026-12-16T01:42:19Z"
+      ],
       "line": 5,
       "indicators": [
         "training-peer"
@@ -37,7 +40,10 @@
   "sources": [
     {
       "source": "iis_web",
-      "status": "read_as_reported",
+      "status": "partial",
+      "reason_codes": [
+        "coverage_incomplete"
+      ],
       "counts": {
         "files_completed": 1,
         "files_discovered": 1,
@@ -81,8 +87,19 @@
       ]
     },
     {
-      "source": "httperr",
+      "source": "file_evidence",
       "status": "read_as_reported",
+      "counts": {
+        "files": 0,
+        "matches": 0
+      }
+    },
+    {
+      "source": "httperr",
+      "status": "partial",
+      "reason_codes": [
+        "coverage_incomplete"
+      ],
       "counts": {
         "files_completed": 1,
         "files_discovered": 1,
@@ -151,10 +168,45 @@
     }
   ],
   "applicability_claims": [
-    "baselineobserved"
+    {
+      "value": "unknown",
+      "reference": {
+        "pointer": "/PatchCompliance/Applicability/ApplicabilityStatus",
+        "alias": "claim-applicability"
+      }
+    },
+    {
+      "value": "baselineobserved",
+      "reference": {
+        "pointer": "/PatchCompliance/Applicability/Checks/0/Status",
+        "alias": "claim-applicability-001"
+      }
+    }
+  ],
+  "change_claims": [
+    {
+      "value": "unknown",
+      "reference": {
+        "pointer": "/RemediationDispositions/0/RemediationStatus",
+        "alias": "claim-remediation-001"
+      }
+    }
   ],
   "restart_claims": [
-    "pending"
+    {
+      "value": "pending",
+      "reference": {
+        "pointer": "/PatchCompliance/RebootStatus",
+        "alias": "claim-restart-patch"
+      }
+    },
+    {
+      "value": "pending",
+      "reference": {
+        "pointer": "/RestartEvidence/Status",
+        "alias": "claim-restart-evidence"
+      }
+    }
   ],
   "dispositions": [
     {
@@ -163,7 +215,11 @@
       "baseline_statuses": [
         "baselineobserved"
       ],
-      "restart": "pending"
+      "restart": "pending",
+      "reference": {
+        "pointer": "/RemediationDispositions/0",
+        "alias": "disposition-001"
+      }
     }
   ]
 }

@@ -14,17 +14,21 @@
     "unique_records": {"type": "integer", "minimum": 0},
     "findings": {"type": "array", "items": {"type": "object", "required": ["id", "family", "kind", "classifications", "identity_strength", "references"], "properties": {
       "id": {"type": "string"}, "family": {"type": "string"}, "kind": {"type": "string"}, "classifications": {"type": "array", "items": {"type": "string"}}, "identity_strength": {"enum": ["weak", "strong"]},
-      "event_time": {"type": "string", "format": "date-time"}, "record_id": {"type": "string"}, "event_id": {"type": "integer", "minimum": 0}, "channel": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "file_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "indicators": {"type": "array", "items": {"type": "string"}}, "warnings": {"type": "array", "items": {"type": "string"}},
+      "event_time": {"type": "string", "format": "date-time"}, "event_time_claims": {"type": "array", "items": {"type": "string", "format": "date-time"}}, "record_id": {"type": "string"}, "event_id": {"type": "integer", "minimum": 0}, "event_id_claims": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "channel": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "file_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "indicators": {"type": "array", "items": {"type": "string"}}, "warnings": {"type": "array", "items": {"type": "string"}},
       "references": {"type": "array", "items": {"type": "object", "required": ["pointer", "alias"], "properties": {"pointer": {"type": "string"}, "alias": {"type": "string"}}, "additionalProperties": false}}
     }, "additionalProperties": false}},
     "sources": {"type": "array", "items": {"type": "object", "required": ["source", "status"], "properties": {"source": {"type": "string"}, "scope": {"type": "string"}, "channel": {"type": "string"}, "status": {"enum": ["unavailable", "partial", "read_as_reported"]}, "reason_codes": {"type": "array", "items": {"type": "string"}}, "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}, "additionalProperties": false}},
     "metrics": {"type": "array", "items": {"type": "object", "required": ["source", "field", "numerator", "denominator", "ratio"], "properties": {"source": {"type": "string"}, "field": {"type": "string"}, "numerator": {"type": "integer", "minimum": 0}, "denominator": {"type": "integer", "minimum": 0}, "ratio": {"type": "string"}}, "additionalProperties": false}},
     "catalog": {"type": "object", "additionalProperties": {"type": "string"}},
-    "applicability": {"type": "string"}, "applicability_claims": {"type": "array", "items": {"type": "string"}},
-    "change": {"type": "string"}, "change_claims": {"type": "array", "items": {"type": "string"}},
-    "restart": {"type": "string"}, "restart_claims": {"type": "array", "items": {"type": "string"}}, "verification": {"type": "string"},
-    "dispositions": {"type": "array", "items": {"type": "object", "required": ["advisory", "status", "restart"], "properties": {"advisory": {"type": "string"}, "status": {"type": "string"}, "baseline_statuses": {"type": "array", "items": {"type": "string"}}, "restart": {"type": "string"}}, "additionalProperties": false}},
+    "applicability": {"type": "string"}, "applicability_claims": {"$ref": "#/$defs/statusClaims"},
+    "change": {"type": "string"}, "change_claims": {"$ref": "#/$defs/statusClaims"},
+    "restart": {"type": "string"}, "restart_claims": {"$ref": "#/$defs/statusClaims"}, "verification": {"type": "string"},
+    "dispositions": {"type": "array", "items": {"type": "object", "required": ["advisory", "status", "restart", "reference"], "properties": {"advisory": {"type": "string"}, "status": {"type": "string"}, "baseline_statuses": {"type": "array", "items": {"type": "string"}}, "restart": {"type": "string"}, "reference": {"$ref":"#/$defs/reference"}}, "additionalProperties": false}},
     "event_windows": {"type": "array", "items": {"type": "string"}}
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "reference": {"type":"object","required":["pointer","alias"],"properties":{"pointer":{"type":"string"},"alias":{"type":"string"}},"additionalProperties":false},
+    "statusClaims": {"type":"array","items":{"type":"object","required":["value","reference"],"properties":{"value":{"type":"string"},"reference":{"$ref":"#/$defs/reference"}},"additionalProperties":false}}
+  }
 }

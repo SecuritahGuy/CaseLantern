@@ -1,6 +1,12 @@
 # CaseLantern
 
-CaseLantern imports an existing IIS Sentinel JSON export and creates a redacted offline advisory report. M1 supports IIS Sentinel schema `1.5` full assessments and `1.0` preserved EVTX hunt exports. It does not collect evidence, inspect referenced files, assess the analyst workstation, or verify remediation.
+CaseLantern is an offline incident-response system intended to load new advisory content and supported evidence sources through versioned data and provider mappings. The goal is one shared Go analyzer and report format that can grow across advisories, log formats, and operating systems without building a separate tool for every case.
+
+IIS Sentinel is the first integration example, not the product boundary. The roadmap describes the planned path from imported IIS reports to declarative advisory packs, offline replay for additional log formats, native evidence providers, and independent verification. New content should be data-driven; reading a new raw format still requires a reviewed provider mapping, rather than guessing at arbitrary files.
+
+## Current implementation
+
+The current 0.1 M1 build imports exactly two IIS Sentinel JSON families: schema 1.5 full assessments and schema 1.0 preserved EVTX hunt exports. It produces redacted JSON and standalone HTML advisory reports. It does not yet load arbitrary advisory packs or raw log formats, collect evidence, inspect referenced paths, assess the analyst workstation, or verify remediation. See the [roadmap](ROADMAP.md) for planned milestones and the [pinned upstream field review](docs/UPSTREAM.md) for what has been checked so far.
 
 ## Build and use
 
@@ -28,8 +34,8 @@ The operator must select a regular input file on a trusted local filesystem and 
 
 ## Report contract
 
-See [JSON contract](docs/JSON_CONTRACT.md), [machine schema](docs/advisory-report-v1alpha1.schema.json), and the [pinned upstream field review](docs/UPSTREAM.md). The report is an advisory summary of claims in the imported file. `read_as_reported` means the supplied material was read; it does not establish historical completeness. Missing telemetry and verification remain unknown. Synthetic inputs are under `reference/iis/`.
+See the [JSON contract](docs/JSON_CONTRACT.md), [machine schema](docs/advisory-report-v1alpha1.schema.json), and [sanitized sample](docs/sample-report.json). `read_as_reported` means the supplied material was read; it does not establish historical completeness. Missing telemetry and verification remain unknown. All current examples are synthetic.
 
-Relevant upstream source mappings were reviewed against the pinned snapshot. The handoff fixtures are reduced synthetic projections; no genuine export has been used for end-to-end compatibility certification. The initial release supports no native collection or remediation.
+## Development status
 
-See [CHANGELOG.md](CHANGELOG.md) for implementation progress and release notes.
+The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. The CI workflow defines native tests for Windows, Linux, and macOS; cross-compilation is not a native test pass. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.

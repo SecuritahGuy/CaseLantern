@@ -54,5 +54,13 @@
     "coverage": null,
     "incident": null,
     "assertion": "Duplicate key. No successful output."
+  },
+  "upstream-shaped.json": {
+    "input_sha256": "add144f766119ed4be9c45c8c82b08a107386b456b6748ea3d1b7fad27fa19d4",
+    "exit": 0,
+    "unique_records": 4,
+    "coverage": "partial",
+    "incident": "review_required",
+    "assertion": "Source-shaped synthetic 1.5 input. Reconcile the IIS copy, retain HTTPERR/event/file leads, preserve the exact event ID and Path/Sha256 file mapping, show 3/6 user-agent coverage, and redact all paths and free text. This is not a genuine upstream export."
   }
 }

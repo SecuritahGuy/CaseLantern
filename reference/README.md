@@ -4,7 +4,7 @@ All records here are synthetic. No production logs, credentials or indicators ar
 
 ## M1 importer
 
-The seven files listed in iis/expected.json are deliberately small projections of the fields used by IIS Sentinel at e6fad2aa. They are hand-authored test cases, not a certification of upstream compatibility. Treat expected.json as test assertions only. Preserve bytes on checkout so SHA-256 comparisons remain meaningful. For a new Git repository use `reference/iis/*.json -text` and `reference/replay/* -text` in .gitattributes.
+The seven initial files listed in iis/expected.json are deliberately small projections of fields used by IIS Sentinel at e6fad2aa. `upstream-shaped.json` adds a synthetic projection using source field names reviewed at that pinned commit, including `FileEvidence.Files.Path`/`Sha256` and full coverage counters. These hand-authored inputs are not a genuine export and do not certify end-to-end compatibility. Treat expected.json as test assertions only. Preserve bytes on checkout so SHA-256 comparisons remain meaningful. For a new Git repository use `reference/iis/*.json -text` and `reference/replay/* -text` in .gitattributes.
 
 - full.json repeats the same record under the aggregate and location arrays. Count it once and preserve both pointers.
 - archives.json intentionally reuses an integer greater than 2^53 in two different archive paths.
