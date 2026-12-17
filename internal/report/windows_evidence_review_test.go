@@ -153,3 +153,20 @@ func TestReviewEvidenceRejectsUnsafeIdentifiers(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewArchitectureLimitedOutcomeIsDistinct(t *testing.T) {
+	d := reviewEvidence(t)
+	capability := reviewArr(t, d, "capabilities")[0].(map[string]any)
+	capability["outcome"] = "architecture_limited"
+	capability["reason_code"] = "architecture_limited"
+	capability["coverage"].(map[string]any)["observed"] = 0
+	delete(d, "findings")
+	d["findings"] = []any{}
+	r, err := reviewImport(t, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Sources[0].Outcome != "architecture_limited" || r.Sources[0].Status != "unavailable" {
+		t.Fatalf("architecture limitation collapsed: %+v", r.Sources[0])
+	}
+}

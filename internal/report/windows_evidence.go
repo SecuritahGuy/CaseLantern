@@ -429,6 +429,8 @@ func validateEvidenceSemantics(root obj, doc evidenceDoc) error {
 			validReason = capability.ReasonCode == "check_blocked" && capability.Coverage.Observed == 0
 		case "unknown":
 			validReason = capability.ReasonCode == "ambiguous_status_label" && capability.Coverage.Observed == 0
+		case "architecture_limited":
+			validReason = capability.ReasonCode == "architecture_limited" && capability.Coverage.Observed == 0
 		}
 		if !validReason {
 			return safeEvidenceError("evidence_outcome_inconsistent")
