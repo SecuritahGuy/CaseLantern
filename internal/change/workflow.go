@@ -60,12 +60,56 @@ type Plan struct {
 	Actionable bool        `json:"actionable"`
 	Blockers   []string    `json:"blockers"`
 }
+
+func (p *Plan) UnmarshalJSON(raw []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return ErrInvalid
+	}
+	switch string(fields["actionable"]) {
+	case "true", "false":
+	default:
+		return ErrInvalid
+	}
+	for name := range fields {
+		switch name {
+		case "schema", "plan_id", "status", "created_at", "expires_at", "request", "actionable", "blockers":
+		default:
+			return ErrInvalid
+		}
+	}
+	type wire Plan
+	return decode(raw, (*wire)(p))
+}
+
 type ReceiptItem struct {
 	Check          string `json:"check"`
 	Outcome        string `json:"outcome"`
 	RestartPending bool   `json:"restart_pending"`
 	ReasonCode     string `json:"reason_code,omitempty"`
 }
+
+func (item *ReceiptItem) UnmarshalJSON(raw []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return ErrInvalid
+	}
+	for name := range fields {
+		switch name {
+		case "check", "outcome", "reason_code", "restart_pending":
+		default:
+			return ErrInvalid
+		}
+	}
+	switch string(fields["restart_pending"]) {
+	case "false", "true":
+	default:
+		return ErrInvalid
+	}
+	type wire ReceiptItem
+	return decode(raw, (*wire)(item))
+}
+
 type Receipt struct {
 	Schema          string        `json:"schema"`
 	ReceiptID       string        `json:"receipt_id"`
@@ -103,14 +147,19 @@ type ReceiptSummary struct {
 	Items         []ReceiptItem `json:"items"`
 }
 type VerificationSummary struct {
-	Status               string `json:"status"`
-	ReasonCode           string `json:"reason_code,omitempty"`
-	ObservationSHA256    string `json:"observation_sha256,omitempty"`
-	ObservedAt           string `json:"observed_at,omitempty"`
-	BootTime             string `json:"boot_time,omitempty"`
-	ComponentID          string `json:"component_id,omitempty"`
-	TargetRevision       string `json:"target_revision,omitempty"`
-	ChangedSincePlanning bool   `json:"changed_since_planning,omitempty"`
+	EvaluatedAt            string `json:"evaluated_at,omitempty"`
+	EvaluatedPlanSHA256    string `json:"evaluated_plan_sha256,omitempty"`
+	ClaimAuthentication    string `json:"claim_authentication,omitempty"`
+	ReportedEvidenceSHA256 string `json:"reported_evidence_sha256,omitempty"`
+	RestartStatus          string `json:"restart_status,omitempty"`
+	Status                 string `json:"status"`
+	ReasonCode             string `json:"reason_code,omitempty"`
+	ObservationSHA256      string `json:"observation_sha256,omitempty"`
+	ObservedAt             string `json:"observed_at,omitempty"`
+	BootTime               string `json:"boot_time,omitempty"`
+	ComponentID            string `json:"component_id,omitempty"`
+	TargetRevision         string `json:"target_revision,omitempty"`
+	ChangedSincePlanning   bool   `json:"changed_since_planning,omitempty"`
 }
 
 type Result struct {
@@ -315,10 +364,15 @@ func planBlockers(r PlanRequest, now time.Time) []string {
 	sort.Strings(blockers)
 	return blockers
 }
-func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Observation, observationBytes []byte) Result {
+func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Observation, observationBytes []byte, now time.Time) Result {
 	planDigest := digest(planBytes)
 	rec := ReceiptSummary{ReceiptID: r.ReceiptID, ReceiptSHA256: digest(receiptBytes), PlanSHA256: r.PlanSHA256, Linkage: "linked", Status: "accepted", Outcome: "unknown", CompletedAt: r.CompletedAt, ExternalJobID: r.ExternalJobID, Items: append([]ReceiptItem{}, r.Items...)}
-	vr := VerificationSummary{Status: "unknown", ReasonCode: "fresh_evidence_missing"}
+	vr := VerificationSummary{Status: "unknown", ReasonCode: "fresh_evidence_missing", EvaluatedAt: now.UTC().Format(time.RFC3339Nano), EvaluatedPlanSHA256: planDigest, ClaimAuthentication: "unauthenticated"}
+	if o != nil {
+		vr.ObservationSHA256 = digest(observationBytes)
+		vr.ObservedAt = o.ObservedAt
+		vr.ReportedEvidenceSHA256 = o.EvidenceSHA256
+	}
 	planDate, _ := time.Parse(time.RFC3339Nano, p.CreatedAt)
 	expiry, _ := time.Parse(time.RFC3339Nano, p.ExpiresAt)
 	done, _ := time.Parse(time.RFC3339Nano, r.CompletedAt)
@@ -339,7 +393,12 @@ func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Obser
 		vr.Status = "requires_new_review"
 		vr.ReasonCode = "receipt_package_mismatch"
 		vr.ChangedSincePlanning = r.PackageRevision != p.Request.CurrentRevision
-	case done.After(expiry) || done.Before(planDate):
+	case done.After(now):
+		rec.Status = "requires_new_review"
+		rec.ReasonCode = "receipt_completion_in_future"
+		vr.Status = "requires_new_review"
+		vr.ReasonCode = rec.ReasonCode
+	case !done.Before(expiry) || done.Before(planDate):
 		rec.Status = "requires_new_review"
 		rec.ReasonCode = "plan_expired_or_time_inconsistent"
 		vr.Status = "requires_new_review"
@@ -376,6 +435,9 @@ func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Obser
 			pending = true
 		}
 	}
+	if pending {
+		vr.RestartStatus = "pending"
+	}
 	switch {
 	case failed:
 		if failedCount == len(r.Items) {
@@ -398,8 +460,6 @@ func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Obser
 		rec.Outcome = "completed"
 	}
 	if o != nil {
-		vr.ObservationSHA256 = digest(observationBytes)
-		vr.ObservedAt = o.ObservedAt
 		vr.BootTime = o.BootTime
 		vr.ComponentID = o.ComponentID
 		vr.TargetRevision = p.Request.TargetRevision
@@ -416,6 +476,12 @@ func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Obser
 			vr.Status = "requires_new_review"
 			vr.ReasonCode = "observation_package_mismatch"
 			vr.ChangedSincePlanning = o.PackageRevision != p.Request.CurrentRevision
+		case od.After(now):
+			vr.Status = "unknown"
+			vr.ReasonCode = "observation_in_future"
+		case boot.After(od):
+			vr.Status = "unknown"
+			vr.ReasonCode = "boot_after_observation"
 		case !od.After(done):
 			vr.Status = "unknown"
 			vr.ReasonCode = "observation_not_fresh"
@@ -428,9 +494,13 @@ func Evaluate(p Plan, planBytes []byte, r Receipt, receiptBytes []byte, o *Obser
 				vr.ReasonCode = "receipt_items_incomplete"
 			}
 		case o.ComponentState == "active":
+			if boot.After(done) {
+				vr.RestartStatus = "observed"
+			}
 			vr.Status = "verified"
 			vr.ReasonCode = "active_target_revision_observed"
 		case boot.After(done):
+			vr.RestartStatus = "observed"
 			vr.Status = "restart_observed_protection_unverified"
 			vr.ReasonCode = "active_component_not_observed"
 		case pending:
@@ -468,7 +538,7 @@ func validateRequest(r PlanRequest) error {
 	if _, err := time.Parse(time.RFC3339Nano, r.ExpiresAt); err != nil {
 		return ErrInvalid
 	}
-	if len(r.Blockers) > 64 {
+	if r.Blockers == nil || len(r.Blockers) > 64 {
 		return ErrInvalid
 	}
 	for _, x := range r.Blockers {
@@ -514,7 +584,7 @@ func validatePlan(p Plan) error {
 	if len(blockers) > 0 {
 		wantStatus = "blocked"
 	}
-	if len(blockers) != len(p.Blockers) || p.Actionable != (len(blockers) == 0) || p.Status != wantStatus {
+	if p.Blockers == nil || len(blockers) != len(p.Blockers) || p.Actionable != (len(blockers) == 0) || p.Status != wantStatus {
 		return ErrInvalid
 	}
 	for i := range blockers {

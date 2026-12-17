@@ -20,8 +20,9 @@ import (
 
 var version = appversion.Current
 
-func main() { os.Exit(run(os.Args[1:])) }
-func run(args []string) int {
+func main()                 { os.Exit(run(os.Args[1:])) }
+func run(args []string) int { return runAt(args, time.Now().UTC()) }
+func runAt(args []string, now time.Time) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
 		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE | replay --pack FILE --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
 		return 0
@@ -39,9 +40,9 @@ func run(args []string) int {
 	case "plan":
 		return runPlan(args[1:])
 	case "receipt":
-		return runReceipt(args[1:])
+		return runReceipt(args[1:], now)
 	case "verify":
-		return runVerify(args[1:])
+		return runVerify(args[1:], now)
 	case "content":
 		if len(args) < 2 || args[1] != "verify" {
 			fmt.Fprintln(os.Stderr, "usage: content verify --bundle FILE --trust FILE [--now RFC3339]")
@@ -77,7 +78,11 @@ func runContentVerify(args []string) int {
 		fmt.Fprintln(os.Stderr, "content_bundle_rejected")
 		return 2
 	}
-	fmt.Printf("Verified signed content %s@%s with key %s; files %d; manifest sha256 %s\n", r.Manifest.ID, r.Manifest.Version, r.KeyID, r.Files, r.ManifestSHA256)
+	basis := "system clock"
+	if *nowText != "" {
+		basis = "explicit clock"
+	}
+	fmt.Printf("Verified signed content %s@%s with key %s; files %d; manifest sha256 %s; bundle sha256 %s; evaluated at %s (%s)\n", r.Manifest.ID, r.Manifest.Version, r.KeyID, r.Files, r.ManifestSHA256, r.BundleSHA256, r.EvaluatedAt, basis)
 	return 0
 }
 
@@ -130,7 +135,7 @@ func runPlan(args []string) int {
 	return 0
 }
 
-func runReceipt(args []string) int {
+func runReceipt(args []string, now time.Time) int {
 	f := flag.NewFlagSet("receipt", flag.ContinueOnError)
 	f.SetOutput(os.Stderr)
 	planPath := f.String("plan", "", "plan JSON file")
@@ -154,11 +159,11 @@ func runReceipt(args []string) int {
 	}
 	var obs *change.Observation
 	var ob []byte
-	result := change.Evaluate(p, pb, r, rb, obs, ob)
+	result := change.Evaluate(p, pb, r, rb, obs, ob, now)
 	return writeWorkflowReport(result, base, change.Hash(rb), *out, "change_receipt", "change-receipt/v1alpha1")
 }
 
-func runVerify(args []string) int {
+func runVerify(args []string, now time.Time) int {
 	f := flag.NewFlagSet("verify", flag.ContinueOnError)
 	f.SetOutput(os.Stderr)
 	planPath := f.String("plan", "", "plan JSON file")
@@ -185,7 +190,7 @@ func runVerify(args []string) int {
 	if err != nil {
 		return changeInputExit("assessment", err)
 	}
-	result := change.Evaluate(p, pb, r, rb, &o, ob)
+	result := change.Evaluate(p, pb, r, rb, &o, ob, now)
 	return writeWorkflowReport(result, base, change.Hash(ob), *out, "change_verification", "verification-observation/v1alpha1")
 }
 
@@ -227,6 +232,8 @@ func writeWorkflowReport(result change.Result, base *report.Report, inputHash, o
 		r = *base
 		r.Findings = append([]report.Finding{}, base.Findings...)
 		r.Sources = append([]report.CoverageSource{}, base.Sources...)
+	} else {
+		r.Limitations = append(r.Limitations, "prior_findings_not_supplied")
 	}
 	r.ChangePlan = &result.Plan
 	r.ChangeReceipt = &result.Receipt

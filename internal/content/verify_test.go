@@ -2,6 +2,7 @@ package content
 
 import (
 	"archive/zip"
+	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -75,11 +76,19 @@ func TestVerifySignedBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	raw, err := os.ReadFile(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(raw)
+	if r.BundleSHA256 != hex.EncodeToString(digest[:]) || r.BundleSHA256 == r.ManifestSHA256 || r.EvaluatedAt != testNow.Format(time.RFC3339Nano) {
+		t.Fatalf("wrong bundle provenance: %+v", r)
+	}
 	if r.Manifest.ID != "training-pack" || r.Files != 1 || r.KeyID != "training-key" {
 		t.Fatalf("unexpected result: %+v", r)
 	}
 }
-func TestVerifyRejectsTamperStaleRevocationRevocationAndDowngrade(t *testing.T) {
+func TestVerifyRejectsTamperStaleRevocationAndDowngrade(t *testing.T) {
 	t.Run("tampered", func(t *testing.T) {
 		b, p := validFixture(t)
 		rewriteBundle(t, b, func(entries map[string][]byte) { entries["packs/training.yaml"] = []byte("altered advisory content\n") })
@@ -88,8 +97,8 @@ func TestVerifyRejectsTamperStaleRevocationRevocationAndDowngrade(t *testing.T) 
 			t.Fatal("altered member accepted")
 		}
 	})
-	for name, mutate := range map[string]func(*Manifest, *TrustPolicy){"expired": func(m *Manifest, _ *TrustPolicy) { m.ExpiresAt = "2026-12-15T00:00:00Z" }, "downgrade": func(m *Manifest, p *TrustPolicy) { p.MinimumVersions[m.ID] = "2.0.0" }, "revoked": func(_ *Manifest, p *TrustPolicy) {
-		p.Keys = []TrustedKey{{ID: "training-key", PublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", Revoked: true}}
+	for name, mutate := range map[string]func(*Manifest, *TrustPolicy){"expired": func(m *Manifest, _ *TrustPolicy) { m.ExpiresAt = "2026-12-15T00:00:00Z" }, "downgrade": func(m *Manifest, p *TrustPolicy) { p.MinimumVersions[m.ID] = "2.0.0" }, "wrong-key": func(_ *Manifest, p *TrustPolicy) {
+		p.Keys = []TrustedKey{{ID: "training-key", PublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", Revoked: false}}
 	}, "stale-policy": func(_ *Manifest, p *TrustPolicy) { p.RevocationValidUntil = "2026-12-16T11:59:59Z" }} {
 		t.Run(name, func(t *testing.T) {
 			data := []byte("synthetic advisory pack\n")
@@ -179,5 +188,50 @@ func rewriteBundle(t *testing.T, name string, edit func(map[string][]byte)) {
 	}
 	if err = f.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestTrustRequiresExplicitRevocationFlag(t *testing.T) {
+	bundle, trust := validFixture(t)
+	raw, err := os.ReadFile(trust)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, replacement string
+		ok                bool
+	}{
+		{"missing", "", false},
+		{"null", `,"revoked":null`, false},
+		{"false", `,"revoked":false`, true},
+		{"true", `,"revoked":true`, false},
+		{"wrong case", `,"Revoked":false`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := os.WriteFile(trust, bytes.Replace(raw, []byte(`,"revoked":false`), []byte(tc.replacement), 1), 0600); err != nil {
+				t.Fatal(err)
+			}
+			_, err := Verify(bundle, trust, testNow)
+			if (err == nil) != tc.ok {
+				t.Fatalf("unexpected verification error: %v", err)
+			}
+		})
+	}
+}
+
+func TestRejectsInvalidVersionFloorsForAnyBundleID(t *testing.T) {
+	bundle, trust := validFixture(t)
+	raw, err := os.ReadFile(trust)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, floor := range []string{`""`, `"1.02.0"`, `null`, `"18446744073709551616"`} {
+		edited := bytes.Replace(raw, []byte(`"training-pack":"1.0.0"`), []byte(`"another-bundle":`+floor), 1)
+		if err := os.WriteFile(trust, edited, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Verify(bundle, trust, testNow); err == nil {
+			t.Fatalf("accepted invalid floor %s", floor)
+		}
 	}
 }

@@ -104,7 +104,7 @@ func TestReceiptForAnotherHostIsUnlinkedAndVerificationUnknown(t *testing.T) {
 	r, rb := testReceipt(p, pb)
 	r.AssetID = "different-host"
 	rb, _ = json.Marshal(r)
-	got := Evaluate(p, pb, r, rb, nil, nil)
+	got := Evaluate(p, pb, r, rb, nil, nil, planClock.Add(72*time.Hour))
 	if got.Receipt.Linkage != "rejected" || got.Receipt.ReasonCode != "receipt_target_mismatch" || got.Verification.Status != "unknown" || got.Verification.ReasonCode != "receipt_not_linked" || len(got.Receipt.Items) != 0 {
 		t.Fatalf("foreign receipt linked: %+v", got)
 	}
@@ -114,7 +114,7 @@ func TestReceiptRequiresReviewForRevisionExpiryOrItemMismatch(t *testing.T) {
 	r, rb := testReceipt(p, pb)
 	r.PackageRevision = "1.2.0"
 	rb, _ = json.Marshal(r)
-	got := Evaluate(p, pb, r, rb, nil, nil)
+	got := Evaluate(p, pb, r, rb, nil, nil, planClock.Add(72*time.Hour))
 	if got.Verification.Status != "requires_new_review" || !got.Verification.ChangedSincePlanning {
 		t.Fatalf("revision change did not require review or was not tracked: %+v", got)
 	}
@@ -122,14 +122,14 @@ func TestReceiptRequiresReviewForRevisionExpiryOrItemMismatch(t *testing.T) {
 	req.ExpiresAt = "2026-12-16T01:00:00Z"
 	expired, pb := testPlan(t, req, planClock)
 	r, rb = testReceipt(expired, pb)
-	got = Evaluate(expired, pb, r, rb, nil, nil)
+	got = Evaluate(expired, pb, r, rb, nil, nil, planClock.Add(72*time.Hour))
 	if got.Verification.Status != "requires_new_review" {
 		t.Fatalf("expired plan accepted: %+v", got)
 	}
 	r, rb = testReceipt(p, pb)
 	r.Items = r.Items[:1]
 	rb, _ = json.Marshal(r)
-	got = Evaluate(p, pb, r, rb, nil, nil)
+	got = Evaluate(p, pb, r, rb, nil, nil, planClock.Add(72*time.Hour))
 	if got.Verification.Status != "requires_new_review" || got.Receipt.ReasonCode != "receipt_checks_mismatch" {
 		t.Fatalf("incomplete check list accepted: %+v", got)
 	}
@@ -139,14 +139,14 @@ func TestPendingRestartAndRestartWithoutActiveEvidence(t *testing.T) {
 	r, rb := testReceipt(p, pb)
 	r.Items[0].RestartPending = true
 	rb, _ = json.Marshal(r)
-	got := Evaluate(p, pb, r, rb, nil, nil)
+	got := Evaluate(p, pb, r, rb, nil, nil, planClock.Add(72*time.Hour))
 	if got.Verification.Status != "pending_restart" {
 		t.Fatalf("restart requirement lost: %+v", got)
 	}
 	o := testObservation(p)
 	o.ComponentState = "unknown"
 	ob, _ := json.Marshal(o)
-	got = Evaluate(p, pb, r, rb, &o, ob)
+	got = Evaluate(p, pb, r, rb, &o, ob, planClock.Add(72*time.Hour))
 	if got.Verification.Status != "restart_observed_protection_unverified" {
 		t.Fatalf("boot observation inferred active protection: %+v", got)
 	}
@@ -156,8 +156,8 @@ func TestActiveTargetRevisionVerifiesButReceiptReplayIsIdempotent(t *testing.T) 
 	r, rb := testReceipt(p, pb)
 	o := testObservation(p)
 	ob, _ := json.Marshal(o)
-	one := Evaluate(p, pb, r, rb, &o, ob)
-	two := Evaluate(p, pb, r, rb, &o, ob)
+	one := Evaluate(p, pb, r, rb, &o, ob, planClock.Add(72*time.Hour))
+	two := Evaluate(p, pb, r, rb, &o, ob, planClock.Add(72*time.Hour))
 	if one.Verification.Status != "verified" || one.Receipt.ReceiptSHA256 != two.Receipt.ReceiptSHA256 || one.Receipt.ReceiptID != two.Receipt.ReceiptID || len(one.Receipt.Items) != len(two.Receipt.Items) {
 		t.Fatalf("verification or idempotence failed: %+v %+v", one, two)
 	}
@@ -171,13 +171,13 @@ func TestPartialReceiptRetainsEveryItemAndMismatchedFreshEvidenceIsUnknown(t *te
 	o := testObservation(p)
 	o.AssetID = "other-host"
 	ob, _ := json.Marshal(o)
-	got := Evaluate(p, pb, r, rb, &o, ob)
+	got := Evaluate(p, pb, r, rb, &o, ob, planClock.Add(72*time.Hour))
 	if got.Receipt.Status != "partial" || got.Receipt.Outcome != "partial" || got.Verification.Status != "unknown" || got.Receipt.Items[1].Outcome != "failed" {
 		t.Fatalf("partial item evidence lost: %+v", got)
 	}
 	r.Items[0].Outcome = "failed"
 	rb, _ = json.Marshal(r)
-	got = Evaluate(p, pb, r, rb, nil, nil)
+	got = Evaluate(p, pb, r, rb, nil, nil, planClock.Add(72*time.Hour))
 	if got.Receipt.Outcome != "failed" || got.Verification.Status != "failed" {
 		t.Fatalf("all-failed result was flattened: %+v", got)
 	}
@@ -206,4 +206,89 @@ func has(a []string, s string) bool {
 		}
 	}
 	return false
+}
+
+func TestReceiptRequiresExplicitRestartFlag(t *testing.T) {
+	p, pb := testPlan(t, testRequest(), planClock)
+	_, valid := testReceipt(p, pb)
+	for _, tc := range []struct {
+		name, replacement string
+		ok                bool
+	}{
+		{"missing", "", false},
+		{"null", `,"restart_pending":null`, false},
+		{"false", `,"restart_pending":false`, true},
+		{"true", `,"restart_pending":true`, true},
+		{"wrong case", `,"Restart_Pending":false`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := t.TempDir() + "/receipt.json"
+			raw := strings.Replace(string(valid), `,"restart_pending":false`, tc.replacement, 1)
+			if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+				t.Fatal(err)
+			}
+			receipt, _, err := LoadReceipt(path)
+			if (err == nil) != tc.ok {
+				t.Fatalf("unexpected load error: %v", err)
+			}
+			if tc.ok && receipt.Items[0].RestartPending != (tc.name == "true") {
+				t.Fatal("restart flag changed")
+			}
+		})
+	}
+}
+
+func TestVerificationTimelineAndRestart(t *testing.T) {
+	p, pb := testPlan(t, testRequest(), planClock)
+	now := planClock.Add(7 * time.Hour)
+	for _, tc := range []struct {
+		name, completion, observed, boot, state, status, reason, restart string
+		pending                                                          bool
+	}{
+		{"future receipt", "2026-12-16T08:00:00Z", "", "", "", "requires_new_review", "receipt_completion_in_future", "", false},
+		{"at expiry", p.ExpiresAt, "", "", "", "requires_new_review", "plan_expired_or_time_inconsistent", "", false},
+		{"future observation", "", "2026-12-16T07:00:01Z", "", "active", "unknown", "observation_in_future", "", false},
+		{"future boot", "", "2026-12-16T05:00:00Z", "2026-12-16T05:00:01Z", "active", "unknown", "boot_after_observation", "", false},
+		{"no boot", "", "2026-12-16T05:00:00Z", "", "unknown", "pending_restart", "restart_pending", "pending", true},
+		{"earlier boot", "", "2026-12-16T05:00:00Z", "2026-12-16T01:00:00Z", "unknown", "pending_restart", "restart_pending", "pending", true},
+		{"later boot", "", "2026-12-16T05:00:00Z", "2026-12-16T04:00:00Z", "unknown", "restart_observed_protection_unverified", "active_component_not_observed", "observed", true},
+		{"active pending restart", "", "2026-12-16T07:00:00Z", "", "active", "verified", "active_target_revision_observed", "pending", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, _ := testReceipt(p, pb)
+			if tc.completion != "" {
+				r.CompletedAt = tc.completion
+			}
+			r.Items[0].RestartPending = tc.pending
+			rb, _ := json.Marshal(r)
+			var o *Observation
+			var ob []byte
+			if tc.observed != "" {
+				claim := testObservation(p)
+				claim.ObservedAt, claim.BootTime, claim.ComponentState = tc.observed, tc.boot, tc.state
+				o = &claim
+				ob, _ = json.Marshal(o)
+			}
+			evaluatedAt := now
+			if tc.name == "at expiry" {
+				evaluatedAt = planClock.Add(48 * time.Hour)
+			}
+			v := Evaluate(p, pb, r, rb, o, ob, evaluatedAt).Verification
+			if v.Status != tc.status || v.ReasonCode != tc.reason || v.RestartStatus != tc.restart {
+				t.Fatalf("unexpected verification: %+v", v)
+			}
+		})
+	}
+}
+
+func TestBlockedPlanRequiresExplicitActionable(t *testing.T) {
+	r := testRequest()
+	r.Applicability = "unknown"
+	_, raw := testPlan(t, r, planClock)
+	for _, flag := range []string{"", `"actionable": null,`, `"Actionable": false,`} {
+		edited := strings.Replace(string(raw), `"actionable": false,`, flag, 1)
+		if _, err := ParsePlan([]byte(edited)); err == nil {
+			t.Fatalf("accepted invalid actionable field %q", flag)
+		}
+	}
 }

@@ -57,7 +57,31 @@ type TrustedKey struct {
 	PublicKey string `json:"public_key_ed25519"`
 	Revoked   bool   `json:"revoked"`
 }
+
+func (item *TrustedKey) UnmarshalJSON(raw []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return ErrInvalid
+	}
+	for name := range fields {
+		switch name {
+		case "id", "public_key_ed25519", "revoked":
+		default:
+			return ErrInvalid
+		}
+	}
+	switch string(fields["revoked"]) {
+	case "false", "true":
+	default:
+		return ErrInvalid
+	}
+	type wire TrustedKey
+	return strictJSON(raw, (*wire)(item))
+}
+
 type Result struct {
+	BundleSHA256   string   `json:"bundle_sha256"`
+	EvaluatedAt    string   `json:"evaluated_at"`
 	Manifest       Manifest `json:"manifest"`
 	KeyID          string   `json:"key_id"`
 	ManifestSHA256 string   `json:"manifest_sha256"`
@@ -80,6 +104,11 @@ func Verify(bundlePath, trustPath string, now time.Time) (Result, error) {
 	var policy TrustPolicy
 	if strictJSON(t, &policy) != nil {
 		return bad, ErrInvalid
+	}
+	for id, floor := range policy.MinimumVersions {
+		if !safeID.MatchString(id) || !safeVersion(floor) {
+			return bad, ErrInvalid
+		}
 	}
 	checked, e1 := time.Parse(time.RFC3339, policy.RevocationCheckedAt)
 	validUntil, e2 := time.Parse(time.RFC3339, policy.RevocationValidUntil)
@@ -189,7 +218,8 @@ func Verify(bundlePath, trustPath string, now time.Time) (Result, error) {
 		}
 	}
 	sum := sha256.Sum256(manifestBytes)
-	return Result{Manifest: manifest, KeyID: sig.KeyID, ManifestSHA256: hex.EncodeToString(sum[:]), Files: len(want), Bytes: total}, nil
+	bundleSum := sha256.Sum256(b)
+	return Result{BundleSHA256: hex.EncodeToString(bundleSum[:]), EvaluatedAt: now.UTC().Format(time.RFC3339Nano), Manifest: manifest, KeyID: sig.KeyID, ManifestSHA256: hex.EncodeToString(sum[:]), Files: len(want), Bytes: total}, nil
 }
 
 func validateManifest(m Manifest, now time.Time) error {
