@@ -1,3 +1,4 @@
 *.go text eol=lf
 reference/** -text
 packs/** -text
+internal/report/testdata/tomcat-review/** -text
