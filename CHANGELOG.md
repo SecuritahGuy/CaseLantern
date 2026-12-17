@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Confirmed equivalent Windows, macOS, and Linux reports for the same approved private lab export using analyzer revision f2b3833.
+
 - Explain Tomcat pairing gaps and same-record lifecycle context in reports, preserve the documented example in archives, and test baseline linkage and input limits.
 
 - Added a versioned offline Tomcat response integrity import with coverage counts, paired source references, and redacted JSON and HTML reports.
