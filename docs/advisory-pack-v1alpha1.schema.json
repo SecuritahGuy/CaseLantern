@@ -21,7 +21,7 @@
         "properties": {
           "id": {"type": "string", "minLength": 1, "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9]+)*$", "maxLength": 128},
           "field": {"enum": ["client.ip", "user_agent"]},
-          "equals": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^[:cntrl:]]+$"}
+          "equals": {"type": "string", "minLength": 1, "maxLength": 256, "not": {"pattern": "[\\x00-\\x1F\\x7F]"}}
         },
         "additionalProperties": false,
         "allOf": [
@@ -31,5 +31,9 @@
     },
     "review": {"enum": ["windows.iis.servicing", "linux.nginx.servicing"]}
   },
+  "allOf": [
+    {"if": {"properties": {"source": {"const": "iis.w3c"}}, "required": ["source"]}, "then": {"properties": {"review": {"const": "windows.iis.servicing"}}}},
+    {"if": {"properties": {"source": {"const": "nginx.jsonl"}}, "required": ["source"]}, "then": {"properties": {"review": {"const": "linux.nginx.servicing"}}}}
+  ],
   "additionalProperties": false
 }

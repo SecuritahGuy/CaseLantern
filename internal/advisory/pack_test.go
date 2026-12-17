@@ -99,3 +99,48 @@ func FuzzParsePack(f *testing.F) {
 	f.Add([]byte("api: advisory/v1alpha1\n"))
 	f.Fuzz(func(t *testing.T, b []byte) { _, _ = Parse(b) })
 }
+
+func TestPortablePublishedSchema(t *testing.T) {
+	embedded, err := os.ReadFile("schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	published, err := os.ReadFile("../../docs/advisory-pack-v1alpha1.schema.json")
+	if err != nil || string(embedded) != string(published) {
+		t.Fatal("published and embedded schemas differ")
+	}
+	if strings.Contains(string(embedded), "[:cntrl:]") || !strings.Contains(string(embedded), `"not": {"pattern": "[\\x00-\\x1F\\x7F]"}`) {
+		t.Fatal("schema lacks portable control-character constraint")
+	}
+	for _, source := range []struct{ source, review string }{{"iis.w3c", "windows.iis.servicing"}, {"nginx.jsonl", "linux.nginx.servicing"}} {
+		base := map[string]any{"api": "advisory/v1alpha1", "id": "test-pack", "version": "1.0.0", "owner": "team", "purpose": "test", "source": source.source, "review": source.review, "checks": []any{map[string]any{"id": "agent", "field": "user_agent", "equals": "ordinary"}}}
+		if err := validateSchema(base); err != nil {
+			t.Fatalf("valid provider rejected: %s", source.source)
+		}
+		for _, other := range []string{"windows.iis.servicing", "linux.nginx.servicing"} {
+			base["review"] = other
+			if (validateSchema(base) == nil) != SupportedProvider(source.source, other) {
+				t.Fatal("schema and provider mapping differ")
+			}
+		}
+		base["review"] = source.review
+		check := base["checks"].([]any)[0].(map[string]any)
+		for _, value := range []string{"hello, /world!", " space allowed ", "café"} {
+			check["equals"] = value
+			if validateSchema(base) != nil {
+				t.Fatal("ordinary text rejected")
+			}
+		}
+		for c := 0; c <= 127; c++ {
+			if c > 31 && c != 127 {
+				continue
+			}
+			for _, value := range []string{string(rune(c)) + "x", "x" + string(rune(c)) + "y", "x" + string(rune(c))} {
+				check["equals"] = value
+				if validateSchema(base) == nil {
+					t.Fatalf("control byte %d accepted", c)
+				}
+			}
+		}
+	}
+}

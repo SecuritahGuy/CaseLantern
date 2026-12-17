@@ -42,6 +42,18 @@ var (
 	versionPattern        = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 )
 
+// SupportedProvider reports the review family registered for an evidence source.
+func SupportedProvider(source, review string) bool {
+	switch source {
+	case "iis.w3c":
+		return review == "windows.iis.servicing"
+	case "nginx.jsonl":
+		return review == "linux.nginx.servicing"
+	default:
+		return false
+	}
+}
+
 type Check struct {
 	ID    string
 	Field string
@@ -151,13 +163,13 @@ func Parse(data []byte) (Pack, error) {
 	if definition.Purpose, err = stringField(fields, "purpose", true); err != nil || len(definition.Purpose) > 128 || !identifierPattern.MatchString(definition.Purpose) {
 		return Pack{}, ErrInvalidPack
 	}
-	if definition.Source, err = stringField(fields, "source", true); err != nil || (definition.Source != "iis.w3c" && definition.Source != "nginx.jsonl") {
+	if definition.Source, err = stringField(fields, "source", true); err != nil {
 		return Pack{}, ErrInvalidPack
 	}
 	if definition.Review, err = stringField(fields, "review", true); err != nil {
 		return Pack{}, ErrInvalidPack
 	}
-	if (definition.Source == "iis.w3c" && definition.Review != "windows.iis.servicing") || (definition.Source == "nginx.jsonl" && definition.Review != "linux.nginx.servicing") {
+	if !SupportedProvider(definition.Source, definition.Review) {
 		return Pack{}, ErrInvalidPack
 	}
 	checksNode := fields["checks"]
