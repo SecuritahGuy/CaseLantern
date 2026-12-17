@@ -155,6 +155,8 @@ For distributed packs, verify a signed manifest covering all files, versions, ow
 
 ## M7 · Release a supportable utility
 
+**Implementation status · Preparation only:** local packaging now produces deterministic unsigned archives for all six OS/architecture targets and a checksum list. The platform matrix separates cross-build evidence, CI execution, local native execution, and provider testing. Minimum supported OS versions, clean-system install verification, signing, notarization, SBOM/provenance review, and publication remain incomplete; this is not a 1.0 release.
+
 **Codex assignment** · Package only tested capabilities. Produce one archive per supported OS and architecture, example packs, hashes, signatures, dependency inventory, provenance, migration notes, security reporting instructions and a support table.
 
 Target Windows, Linux and macOS on amd64 and arm64. Record each combination as built, executed, provider-tested or unsupported. Establish minimum supported OS versions on clean systems. Verify that no Go toolchain, Python installation, package manager or outbound connection is required for ordinary offline use. Document optional Windows capabilities and signing requirements independently.
