@@ -1,0 +1,14 @@
+api: advisory/v1alpha1
+id: iis-training
+version: "0.1.0"
+owner: response-team
+purpose: training
+source: iis.w3c
+checks:
+  - id: training-peer
+    field: client.ip
+    equals: "192.0.2.44"
+  - id: training-agent
+    field: user_agent
+    equals: "TrainingClient/1.0"
+review: windows.iis.servicing

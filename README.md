@@ -6,15 +6,17 @@ IIS Sentinel is the first integration example, not the product boundary. The roa
 
 ## Current implementation
 
-The current 0.1 M1 build imports exactly two IIS Sentinel JSON families: schema 1.5 full assessments and schema 1.0 preserved EVTX hunt exports. It produces redacted JSON and standalone HTML advisory reports. It does not yet load arbitrary advisory packs or raw log formats, collect evidence, inspect referenced paths, assess the analyst workstation, or verify remediation. See the [roadmap](ROADMAP.md) for planned milestones and the [pinned upstream field review](docs/UPSTREAM.md) for what has been checked so far.
+The current 0.2 build imports two IIS Sentinel JSON families (schema 1.5 full assessments and schema 1.0 preserved EVTX hunt exports), validates strict offline advisory packs, and replays the first raw source format, IIS W3C logs. It produces redacted JSON and standalone HTML reports through one shared report model and renderer. The pack model is designed to grow through reviewed source capabilities; supported raw formats are explicit, and arbitrary input is never guessed. Evidence collection, referenced-path inspection, workstation assessment, and remediation verification remain outside this milestone. See the [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
 
 ## Build and use
 
-Go 1.27 or newer is required to build. The ordinary build uses only the Go standard library and does not require cgo.
+Go 1.27 or newer is required to build. The YAML and JSON Schema dependencies are pure Go; builds do not require cgo. Runtime validation and replay use the embedded schema and work offline.
 
 ```sh
 go build -trimpath -o caselantern ./cmd/caselantern
 ./caselantern version
+./caselantern validate --pack packs/iis-training/pack.yaml
+./caselantern replay --pack packs/iis-training/pack.yaml --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out ./demo-replay
 ./caselantern import --input reference/iis/full.json --out ./demo-full
 ./caselantern import --input reference/iis/archives.json --out ./demo-archives
 ```
@@ -24,17 +26,19 @@ Windows PowerShell:
 ```powershell
 go build -trimpath -o caselantern.exe ./cmd/caselantern
 ./caselantern.exe version
+./caselantern.exe validate --pack packs/iis-training/pack.yaml
+./caselantern.exe replay --pack packs/iis-training/pack.yaml --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out .\demo-replay
 ./caselantern.exe import --input reference/iis/full.json --out .\demo-full
 ./caselantern.exe import --input reference/iis/archives.json --out .\demo-archives
 ```
 
-The output path must not exist. Choose a trusted local parent directory. Reports are created with private permissions where supported. Exit codes are `0` for a produced report (including partial coverage), `2` for usage or invalid input, and `3` for I/O or output conflicts. Help and version are offline. The reader accepts at most 32 MiB, 64 nested containers, and 100,000 source finding entries before reconciliation. It rejects duplicate keys, case-ambiguous keys, invalid UTF-8, invalid JSON, and invalid required collection timestamps. It hashes original bytes (including a BOM), preserves large event IDs as decimal strings, and never opens paths referenced inside the JSON. Untrusted values are omitted or replaced by safe codes.
+The output path must not exist. Choose a trusted local parent directory. Reports are created with private permissions where supported. Exit codes are `0` for success (including partial coverage), `2` for usage or invalid input, and `3` for I/O or output conflicts. Help, pack validation, and replay are offline. Advisory packs are limited to 1 MiB, bounded YAML depth and node counts, and 128 checks. W3C replay streams logs up to 4 GiB, with a 1 MiB maximum physical line and a default 10,000 retained matching records (`--max-records` changes that cap without stopping the scan). RFC3339 window bounds require explicit offsets and are inclusive. Imported JSON accepts 32 MiB, 64 nested containers, and 100,000 source finding entries before reconciliation. Both formats reject ambiguous or unsupported structures. Imports hash original JSON bytes, and replay hashes the complete original log. Reports omit raw paths, request fields, user agents, and credentials.
 
 The operator must select a regular input file on a trusted local filesystem and use a trusted output parent. Symbolic links at the input file itself are refused. Network mounts and platform-specific reparse behavior cannot be identified uniformly by Go, so avoid network paths and reparse points. Output-directory creation is exclusive and existing content is never overwritten.
 
 ## Report contract
 
-See the [JSON contract](docs/JSON_CONTRACT.md), [machine schema](docs/advisory-report-v1alpha1.schema.json), and [sanitized sample](docs/sample-report.json). `read_as_reported` means usable source records were read; the top-level coverage is derived from explicit per-source outcomes and counts, never from a finding match or a source-mode label alone. `limitations` keeps unknown historical retention separate from coverage of the supplied evidence. Field coverage reports only observed client IP and user-agent counts, scoped to each source location. Missing telemetry and verification remain unknown. All current examples are synthetic.
+See the [JSON contract](docs/JSON_CONTRACT.md), [import schema](docs/advisory-report-v1alpha1.schema.json), [replay schema](docs/advisory-replay-report-v1alpha1.schema.json), and [sanitized import sample](docs/sample-report.json). `read_as_reported` means usable source records were read; top-level coverage follows explicit per-source outcomes and counts, independently of finding matches. `limitations` keeps unknown historical retention separate from supplied evidence coverage. Replay counts field coverage against in-window rows and records physical line references, pack and input hashes, the analysis window, and total/retained/omitted matches. Missing telemetry, collection time, applicability, remediation, restart, and verification remain unknown. All current examples are synthetic.
 
 ## Development status
 

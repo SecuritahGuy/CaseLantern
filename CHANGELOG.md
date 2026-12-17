@@ -4,6 +4,11 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Added strict offline `advisory/v1alpha1` YAML packs and the `validate` command, plus streaming IIS W3C replay with explicit RFC3339 windows, typed IP/user-agent matching, complete input hashing, record-retention caps, evidence coverage, and physical line provenance.
+- Added a replay report variant through the shared report model and HTML renderer, a local JSON schema, an IIS training pack, migration guidance, parser/replay regression tests, and fuzz seeds. The synthetic IIS replay fixture reports 6 in-window rows, 1 outside-window row, 2 matching records, and 3 check hits.
+- Bumped the engine CLI version to 0.2.0 and added the pure-Go `go.yaml.in/yaml/v4` dependency for bounded strict YAML parsing.
+- Added the pure-Go JSON Schema validator `github.com/santhosh-tekuri/jsonschema/v6` (Apache-2.0) to validate packs against the embedded local schema with remote loading disabled; updated the sanitized import sample to report engine version 0.2.0.
+
 - Updated the sanitized M1 golden report: historical-retention uncertainty now appears under `limitations`; web source and field metrics carry per-location scope; the invalid-layout pseudo-metric and redundant event-source summary were removed.
 - Tightened CI to verify the fetched SHA-256 commit, check gofmt, smoke-test a cgo-disabled executable on each OS, and run race tests in a separate cgo-enabled Linux job.
 

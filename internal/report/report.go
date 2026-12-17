@@ -17,6 +17,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	appversion "github.com/SecuritahGuy/caselantern/internal/version"
 )
 
 const maxInput = 32 << 20
@@ -41,8 +43,9 @@ func inputIOError(err error) error {
 }
 
 type Reference struct {
-	Pointer string `json:"pointer"`
+	Pointer string `json:"pointer,omitempty"`
 	Alias   string `json:"alias"`
+	Line    *int   `json:"line,omitempty"`
 }
 type Finding struct {
 	ID               string      `json:"id"`
@@ -93,9 +96,9 @@ type Report struct {
 	Schema              string             `json:"schema"`
 	EngineVersion       string             `json:"engine_version"`
 	SourceKind          string             `json:"source_kind"`
-	SourceSchema        string             `json:"source_schema"`
+	SourceSchema        string             `json:"source_schema,omitempty"`
 	InputSHA256         string             `json:"input_sha256"`
-	CollectedAt         string             `json:"collected_at"`
+	CollectedAt         string             `json:"collected_at,omitempty"`
 	Coverage            string             `json:"coverage"`
 	Incident            string             `json:"incident"`
 	UniqueRecords       int                `json:"unique_records"`
@@ -113,6 +116,25 @@ type Report struct {
 	ChangeClaims        []StatusClaim      `json:"change_claims,omitempty"`
 	RestartClaims       []StatusClaim      `json:"restart_claims,omitempty"`
 	Dispositions        []DispositionClaim `json:"dispositions,omitempty"`
+	Replay              *ReplayMetadata    `json:"replay,omitempty"`
+}
+
+type ReplayMetadata struct {
+	InputFormat            string         `json:"input_format"`
+	PackID                 string         `json:"pack_id"`
+	PackVersion            string         `json:"pack_version"`
+	PackSHA256             string         `json:"pack_sha256"`
+	InputSHA256            string         `json:"input_sha256"`
+	StartUTC               string         `json:"start_utc"`
+	EndUTC                 string         `json:"end_utc"`
+	AnalysisTimeUTC        string         `json:"analysis_time_utc"`
+	OriginalCollectionTime string         `json:"original_collection_time"`
+	TotalMatchRecords      int            `json:"total_match_records"`
+	RetainedMatchRecords   int            `json:"retained_match_records"`
+	OmittedMatchRecords    int            `json:"omitted_match_records"`
+	TotalCheckHits         int            `json:"total_check_hits"`
+	RetainedCheckHits      int            `json:"retained_check_hits"`
+	Counters               map[string]int `json:"counters"`
 }
 type obj = map[string]any
 
@@ -211,7 +233,7 @@ func Import(path string) (Report, error) {
 		return Report{}, e
 	}
 	sum := sha256.Sum256(original)
-	r := Report{Schema: "advisory-report/v1alpha1", EngineVersion: "0.1.0", SourceKind: "iis_sentinel", SourceSchema: version, InputSHA256: hex.EncodeToString(sum[:]), CollectedAt: ct.Format(time.RFC3339Nano), Coverage: "unavailable", Incident: "undetermined", Findings: []Finding{}, Sources: []CoverageSource{}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Limitations: []string{"historical_retention_unknown"}}
+	r := Report{Schema: "advisory-report/v1alpha1", EngineVersion: appversion.Current, SourceKind: "iis_sentinel", SourceSchema: version, InputSHA256: hex.EncodeToString(sum[:]), CollectedAt: ct.Format(time.RFC3339Nano), Coverage: "unavailable", Incident: "undetermined", Findings: []Finding{}, Sources: []CoverageSource{}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Limitations: []string{"historical_retention_unknown"}}
 	add := func(f Finding) {
 		f.ID = fmt.Sprintf("finding-%06d", len(r.Findings)+1)
 		r.Findings = append(r.Findings, f)
@@ -272,7 +294,7 @@ func Import(path string) (Report, error) {
 			}
 			if idx, exists := seenWeb[key]; exists {
 				f := &r.Findings[idx]
-				f.References = append(f.References, Reference{p, refAlias(p)})
+				f.References = append(f.References, Reference{Pointer: p, Alias: refAlias(p)})
 				rawTime := str(m["EventTimeUtc"])
 				conflict := f.Kind != kind || !sameStrings(f.Indicators, ind) || (f.EventTime != "" && t != "" && f.EventTime != t) || (rawTime != "" && t == "")
 				f.Classifications = unique(append(f.Classifications, kind))
@@ -294,7 +316,7 @@ func Import(path string) (Report, error) {
 			if line > 0 {
 				lp = &line
 			}
-			f := Finding{Family: family, Kind: kind, EventTime: t, EventTimeClaims: nonempty(t), Line: lp, Indicators: ind, Classifications: []string{kind}, IdentityStrength: identityStrength(file != "" && line > 0), References: []Reference{{p, "src-001"}}}
+			f := Finding{Family: family, Kind: kind, EventTime: t, EventTimeClaims: nonempty(t), Line: lp, Indicators: ind, Classifications: []string{kind}, IdentityStrength: identityStrength(file != "" && line > 0), References: []Reference{{Pointer: p, Alias: "src-001"}}}
 			if t == "" && str(m["EventTimeUtc"]) != "" {
 				f.Warnings = []string{"invalid_event_timestamp"}
 				r.Sources = append(r.Sources, CoverageSource{Source: family, Status: "partial", ReasonCodes: []string{"invalid_event_timestamp"}})
@@ -459,7 +481,7 @@ func Import(path string) (Report, error) {
 		}
 		if idx, ok := eventIndexes[key]; ok {
 			f := &r.Findings[idx]
-			f.References = append(f.References, Reference{p, alias})
+			f.References = append(f.References, Reference{Pointer: p, Alias: alias})
 			rawTime := str(m["EventTimeUtc"])
 			conflict := f.Kind != kind || !sameStrings(f.Indicators, ind) || (f.EventTime != "" && t != "" && f.EventTime != t) || (rawTime != "" && t == "") || (f.EventID != nil && incomingID != nil && *f.EventID != *incomingID)
 			f.Classifications = unique(append(f.Classifications, kind))
@@ -483,7 +505,7 @@ func Import(path string) (Report, error) {
 			}
 			continue
 		}
-		f := Finding{Family: "windows_event", Kind: kind, EventTime: t, EventTimeClaims: nonempty(t), RecordID: record, EventID: incomingID, EventIDClaims: uniqueInts(nonemptyInt(incomingID)), Indicators: ind, Channel: channel, IdentityStrength: identityStrength(strongEventIdentity), Classifications: []string{kind}, References: []Reference{{p, alias}}}
+		f := Finding{Family: "windows_event", Kind: kind, EventTime: t, EventTimeClaims: nonempty(t), RecordID: record, EventID: incomingID, EventIDClaims: uniqueInts(nonemptyInt(incomingID)), Indicators: ind, Channel: channel, IdentityStrength: identityStrength(strongEventIdentity), Classifications: []string{kind}, References: []Reference{{Pointer: p, Alias: alias}}}
 		if t == "" && str(m["EventTimeUtc"]) != "" {
 			f.Warnings = []string{"invalid_event_timestamp"}
 			r.Sources = append(r.Sources, CoverageSource{Source: "windows_events", Status: "partial", ReasonCodes: []string{"invalid_event_timestamp"}})
@@ -596,7 +618,7 @@ func Import(path string) (Report, error) {
 			if file != "" && digest != "" {
 				if idx, ok := fileIndexes[key]; ok {
 					f := &r.Findings[idx]
-					f.References = append(f.References, Reference{p, alias})
+					f.References = append(f.References, Reference{Pointer: p, Alias: alias})
 					conflict := !sameStrings(f.Indicators, ind)
 					f.Indicators = unique(append(f.Indicators, ind...))
 					if conflict {
@@ -605,7 +627,7 @@ func Import(path string) (Report, error) {
 					continue
 				}
 			}
-			add(Finding{Family: "file", Kind: "match", IdentityStrength: identityStrength(file != "" && digest != ""), FileSHA256: strings.ToLower(digest), Indicators: ind, Classifications: []string{"match"}, References: []Reference{{p, alias}}})
+			add(Finding{Family: "file", Kind: "match", IdentityStrength: identityStrength(file != "" && digest != ""), FileSHA256: strings.ToLower(digest), Indicators: ind, Classifications: []string{"match"}, References: []Reference{{Pointer: p, Alias: alias}}})
 			if file != "" && digest != "" {
 				fileIndexes[key] = len(r.Findings) - 1
 			}
@@ -1542,7 +1564,7 @@ func nonemptyInt(v *int) []int {
 	return []int{*v}
 }
 
-var page = template.Must(template.New("report").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><title>CaseLantern advisory report</title><style>body{font:16px system-ui;max-width:960px;margin:auto;padding:1rem;color:#18212b}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere;margin:0 0 1.5rem}th,td{border:1px solid #899;padding:.5rem;text-align:left}h1,h2{line-height:1.2}@media print{body{max-width:none}}</style></head><body><h1>CaseLantern advisory report</h1><h2>Investigation status: {{.Incident}}</h2><p>Coverage: {{.Coverage}} · Unique records: {{.UniqueRecords}}</p><h2>Coverage gaps and next steps</h2><p>Active remediation verification is unknown. Review source material and corroborate leads independently.</p><h3>Report limitations</h3><ul>{{range .Limitations}}<li>{{.}}</li>{{end}}</ul><h3>Coverage by source</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Channel</th><th>Status</th><th>Reason codes</th><th>Counts</th></tr></thead><tbody>{{range .Sources}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Channel}}</td><td>{{.Status}}</td><td>{{range .ReasonCodes}}{{.}} {{end}}</td><td>{{range $key,$value := .Counts}}{{$key}}: {{$value}} {{end}}</td></tr>{{end}}</tbody></table><h3>Field coverage</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Field</th><th>Count</th><th>Coverage ratio</th></tr></thead><tbody>{{range .Metrics}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Field}}</td><td>{{.Numerator}} / {{.Denominator}}</td><td>{{.Ratio}}</td></tr>{{end}}</tbody></table><h2>Timeline and source references</h2><table><thead><tr><th>Time (UTC)</th><th>Time claims</th><th>Family</th><th>Classification</th><th>Indicators</th><th>Line</th><th>Event ID</th><th>Event ID claims</th><th>Record ID</th><th>Reported file SHA-256</th><th>Warnings</th><th>References</th></tr></thead><tbody>{{range .Findings}}<tr><td>{{.EventTime}}</td><td>{{range .EventTimeClaims}}{{.}} {{end}}</td><td>{{.Family}}</td><td>{{range .Classifications}}{{.}} {{end}}</td><td>{{range .Indicators}}{{.}} {{end}}</td><td>{{.Line}}</td><td>{{.EventID}}</td><td>{{range .EventIDClaims}}{{.}} {{end}}</td><td>{{.RecordID}}</td><td>{{.FileSHA256}}</td><td>{{range .Warnings}}{{.}} {{end}}</td><td>{{range .References}}{{.Pointer}} {{end}}</td></tr>{{end}}</tbody></table><h2>Servicing, restart, and verification</h2><p>Applicability: {{.Applicability}} · Change claim: {{.Change}} · Restart: {{.Restart}} · Verification: {{.Verification}}</p><h3>Imported disposition claims</h3><table><thead><tr><th>Advisory</th><th>Remediation status</th><th>Baseline statuses</th><th>Restart claim</th><th>Source reference</th></tr></thead><tbody>{{range .Dispositions}}<tr><td>{{.Advisory}}</td><td>{{.Status}}</td><td>{{range .BaselineStatuses}}{{.}} {{end}}</td><td>{{.Restart}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table><h3>Applicability and restart claims</h3><table><thead><tr><th>Claim family</th><th>Value</th><th>Source reference</th></tr></thead><tbody>{{range .ApplicabilityClaims}}<tr><td>applicability</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .ChangeClaims}}<tr><td>change</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .RestartClaims}}<tr><td>restart</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table>{{if .EventWindows}}<h2>Event windows</h2><ul>{{range .EventWindows}}<li>{{.}}</li>{{end}}</ul>{{end}}</body></html>`))
+var page = template.Must(template.New("report").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><title>CaseLantern advisory report</title><style>body{font:16px system-ui;max-width:960px;margin:auto;padding:1rem;color:#18212b}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere;margin:0 0 1.5rem}th,td{border:1px solid #899;padding:.5rem;text-align:left}h1,h2{line-height:1.2}@media print{body{max-width:none}}</style></head><body><h1>CaseLantern advisory report</h1><h2>Investigation status: {{.Incident}}</h2><p>Coverage: {{.Coverage}} · Unique records: {{.UniqueRecords}}</p>{{with .Replay}}<h2>Replay details</h2><p>Format: {{.InputFormat}} · Pack: {{.PackID}} {{.PackVersion}} · Analysis: {{.AnalysisTimeUTC}}</p><p>Window: {{.StartUTC}} through {{.EndUTC}} · Input SHA-256: {{.InputSHA256}}</p><p>Matching records: {{.RetainedMatchRecords}} retained of {{.TotalMatchRecords}} · {{.OmittedMatchRecords}} omitted · {{.TotalCheckHits}} total check hits</p>{{end}}<h2>Coverage gaps and next steps</h2><p>Active remediation verification is unknown. Review relevant Windows IIS servicing guidance and source material; corroborate leads independently.</p><h3>Report limitations</h3><ul>{{range .Limitations}}<li>{{.}}</li>{{end}}</ul><h3>Coverage by source</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Channel</th><th>Status</th><th>Reason codes</th><th>Counts</th></tr></thead><tbody>{{range .Sources}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Channel}}</td><td>{{.Status}}</td><td>{{range .ReasonCodes}}{{.}} {{end}}</td><td>{{range $key,$value := .Counts}}{{$key}}: {{$value}} {{end}}</td></tr>{{end}}</tbody></table><h3>Field coverage</h3><table><thead><tr><th>Source</th><th>Scope</th><th>Field</th><th>Count</th><th>Coverage ratio</th></tr></thead><tbody>{{range .Metrics}}<tr><td>{{.Source}}</td><td>{{.Scope}}</td><td>{{.Field}}</td><td>{{.Numerator}} / {{.Denominator}}</td><td>{{.Ratio}}</td></tr>{{end}}</tbody></table><h2>Timeline and source references</h2><table><thead><tr><th>Time (UTC)</th><th>Time claims</th><th>Family</th><th>Classification</th><th>Indicators</th><th>Line</th><th>Event ID</th><th>Event ID claims</th><th>Record ID</th><th>Reported file SHA-256</th><th>Warnings</th><th>References</th></tr></thead><tbody>{{range .Findings}}<tr><td>{{.EventTime}}</td><td>{{range .EventTimeClaims}}{{.}} {{end}}</td><td>{{.Family}}</td><td>{{range .Classifications}}{{.}} {{end}}</td><td>{{range .Indicators}}{{.}} {{end}}</td><td>{{.Line}}</td><td>{{.EventID}}</td><td>{{range .EventIDClaims}}{{.}} {{end}}</td><td>{{.RecordID}}</td><td>{{.FileSHA256}}</td><td>{{range .Warnings}}{{.}} {{end}}</td><td>{{range .References}}{{.Pointer}} {{end}}</td></tr>{{end}}</tbody></table><h2>Servicing, restart, and verification</h2><p>Applicability: {{.Applicability}} · Change claim: {{.Change}} · Restart: {{.Restart}} · Verification: {{.Verification}}</p><h3>Imported disposition claims</h3><table><thead><tr><th>Advisory</th><th>Remediation status</th><th>Baseline statuses</th><th>Restart claim</th><th>Source reference</th></tr></thead><tbody>{{range .Dispositions}}<tr><td>{{.Advisory}}</td><td>{{.Status}}</td><td>{{range .BaselineStatuses}}{{.}} {{end}}</td><td>{{.Restart}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table><h3>Applicability and restart claims</h3><table><thead><tr><th>Claim family</th><th>Value</th><th>Source reference</th></tr></thead><tbody>{{range .ApplicabilityClaims}}<tr><td>applicability</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .ChangeClaims}}<tr><td>change</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}{{range .RestartClaims}}<tr><td>restart</td><td>{{.Value}}</td><td>{{.Reference.Pointer}}</td></tr>{{end}}</tbody></table>{{if .EventWindows}}<h2>Event windows</h2><ul>{{range .EventWindows}}<li>{{.}}</li>{{end}}</ul>{{end}}</body></html>`))
 
 func Write(dir string, r Report) error {
 	b, e := json.MarshalIndent(r, "", "  ")

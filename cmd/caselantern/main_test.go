@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -66,5 +68,49 @@ func TestCLIRejectsInputSymlink(t *testing.T) {
 	}
 	if _, e := os.Stat(out); !os.IsNotExist(e) {
 		t.Fatal("created output for symlink input")
+	}
+}
+
+func TestCLIValidateAndReplayCap(t *testing.T) {
+	if code := run([]string{"validate", "--pack", "../../packs/iis-training/pack.yaml"}); code != 0 {
+		t.Fatalf("validate exit %d", code)
+	}
+	d := t.TempDir()
+	out := filepath.Join(d, "replay")
+	args := []string{"replay", "--pack", "../../packs/iis-training/pack.yaml", "--input", "../../reference/replay/iis.log", "--start", "2026-12-16T00:00:00Z", "--end", "2026-12-16T04:00:00Z", "--analysis-time", "2026-12-16T12:00:00Z", "--max-records", "1", "--out", out}
+	if code := run(args); code != 0 {
+		t.Fatalf("replay exit %d", code)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "report.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"total_match_records": 2`, `"retained_match_records": 1`, `"omitted_match_records": 1`, `"total_check_hits": 3`, `"line": 5`} {
+		if !strings.Contains(string(b), want) {
+			t.Fatalf("report missing %s", want)
+		}
+	}
+	if strings.Contains(string(b), "/private") || strings.Contains(string(b), "TrainingClient") {
+		t.Fatal("raw log data leaked into report")
+	}
+	before := append([]byte(nil), b...)
+	if code := run(args); code != 3 {
+		t.Fatalf("replay output conflict exit %d", code)
+	}
+	after, err := os.ReadFile(filepath.Join(out, "report.json"))
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("existing report changed on output conflict")
+	}
+}
+
+func TestCLIRejectsPackBeforeCreatingReplayOutput(t *testing.T) {
+	d := t.TempDir()
+	out := filepath.Join(d, "out")
+	code := run([]string{"replay", "--pack", "../../reference/replay/iis.yaml", "--input", filepath.Join(d, "does-not-exist.log"), "--start", "2026-12-16T00:00:00Z", "--end", "2026-12-16T04:00:00Z", "--out", out})
+	if code != 2 {
+		t.Fatalf("invalid pilot pack exit %d", code)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatal("created output for invalid pack")
 	}
 }

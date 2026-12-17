@@ -49,6 +49,8 @@ Build a thin CLI, one typed normalized result, source-specific import logic and 
 
 ## M2 · Validate a definition and replay preserved IIS logs
 
+**Implementation status · Complete locally:** strict offline pack validation, the `validate` and `replay` commands, bounded IIS W3C streaming, typed exact matching, complete input hashing, coverage/provenance, and a replay report variant are implemented. The CLI acceptance fixture remains synthetic; cross-platform CI must run before claiming native platform passes. The assignment ends at this milestone; later roadmap work remains out of scope.
+
 **Codex assignment** · Extend the existing CLI with validate and replay. Keep import backward compatible. Support the W3C fixture and two exact typed checks. Create a versioned production schema and document conversion from the pilot.
 
 Proposed commands for this milestone and later ones are design examples.
