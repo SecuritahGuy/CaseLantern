@@ -6,7 +6,7 @@ IIS Sentinel is the first integration example, not the product boundary. The roa
 
 ## Current implementation
 
-The current 0.4 build imports legacy IIS Sentinel assessment JSON and the versioned saved Windows evidence contract, validates strict offline advisory packs, and replays IIS W3C and a documented custom NGINX JSON Lines format. All paths use the shared report model and redacted JSON/HTML renderer. The Windows evidence path imports provider, origin, collection-time, capability, component, and source-reference provenance without treating the analyst's workstation as the evidence subject. A separate Windows PowerShell 5.1 collector is included for an approved disposable lab; it reports IIS service state and audit-channel availability, but does not read event history or change a host. See the [Windows evidence guide](docs/WINDOWS_EVIDENCE.md), [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
+The current 0.5 build imports legacy IIS Sentinel assessment JSON and the versioned saved Windows evidence contract, validates strict offline advisory packs, and replays IIS W3C and a documented custom NGINX JSON Lines format. All paths use the shared report model and redacted JSON/HTML renderer. M5 adds local `plan`, `receipt`, and `verify` commands, with no change execution. The Windows evidence path imports provider, origin, collection-time, capability, component, and source-reference provenance without treating the analyst's workstation as the evidence subject. A separate Windows PowerShell 5.1 collector is included for an approved disposable lab; it reports IIS service state and audit-channel availability, but does not read event history or change a host. See the [Windows evidence guide](docs/WINDOWS_EVIDENCE.md), [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
 
 ## Build and use
 
@@ -41,6 +41,10 @@ go build -trimpath -o caselantern.exe ./cmd/caselantern
 The output path must not exist. Choose a trusted local parent directory. Reports are created with private permissions where supported. Exit codes are `0` for success (including partial coverage), `2` for usage or invalid input, and `3` for I/O or output conflicts. Help, pack validation, and replay are offline. Advisory packs are limited to 1 MiB, bounded YAML depth and node counts, and 128 checks. W3C replay streams logs up to 4 GiB, with a 1 MiB maximum physical line and a default 10,000 retained matching records (`--max-records` changes that cap without stopping the scan). RFC3339 window bounds require explicit offsets and are inclusive. Imported JSON accepts 32 MiB, 64 nested containers, and 100,000 source finding entries before reconciliation. Both formats reject ambiguous or unsupported structures. Imports hash original JSON bytes, and replay hashes the complete original log. Reports omit raw paths, request fields, user agents, and credentials.
 
 The operator must select a regular input file on a trusted local filesystem and use a trusted output parent. Symbolic links at the input file itself are refused. Network mounts and platform-specific reparse behavior cannot be identified uniformly by Go, so avoid network paths and reparse points. Output-directory creation is exclusive and existing content is never overwritten.
+
+## Change handoff and verification
+
+M5 adds `plan`, `receipt`, and `verify` commands. Plans capture identity, applicability freshness, content/policy/evidence digests, blockers, ownership, recovery, and acceptance checks. Receipts remain external claims; verification requires fresh evidence. See the [change management guide](docs/CHANGE_MANAGEMENT.md) for synthetic JSON examples and the full command flow. No command applies a change.
 
 ## Read-only Windows export (PowerShell 5.1)
 

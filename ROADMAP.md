@@ -107,7 +107,7 @@ Map time_iso8601, remote_addr and http_user_agent into the same evidence model. 
 
 ## M4 · Connect Windows safely
 
-**M4a implementation status · Complete locally:** `import` also accepts the offline `windows-evidence/v1alpha1` saved-assessment contract. The contract records provider and origin provenance, explicit collection and analysis time claims, per-capability outcomes and coverage, stable components, and source references. JSON and HTML reports show unavailable checks beside completed checks. This does not implement collection. Genuine upstream exports, Windows lab validation, and the separately invoked PowerShell 5.1 collector remain open for M4b.
+**M4a implementation status · Complete locally:** `import` also accepts the offline `windows-evidence/v1alpha1` saved-assessment contract. The contract records provider and origin provenance, explicit collection and analysis time claims, per-capability outcomes and coverage, stable components, and source references. JSON and HTML reports show unavailable checks beside completed checks. This does not implement collection. Genuine upstream exports and the approved disposable-lab comparison remain open. The separately invoked PowerShell 5.1 collector and mocked Windows tests are implemented locally.
 
 **Codex assignment** · Define a narrow, versioned evidence interchange contract and build a separately invocable Windows PowerShell 5.1 collector for a disposable lab. Start by importing the existing assessment output. Reuse working native code where licensing permits, with upstream notices and attribution.
 
@@ -119,6 +119,8 @@ Map time_iso8601, remote_addr and http_user_agent into the same evidence model. 
 **Merge gate** · One approved lab export renders equivalently on all three analyst operating systems. Every unavailable collection capability is visible. No test triggers Windows Update, a reboot or configuration changes.
 
 ## M5 · Assist with remediation and verify results
+
+**Implementation status · Complete locally:** strict local change-plan creation, external receipt import, and fresh target observation verification are available through `plan`, `receipt`, and `verify`. There is no apply command. Synthetic acceptance tests cover target mismatch, stale and changed revisions, pending restart, later boot without active evidence, open findings after component verification, partial multi-item outcomes, and idempotent receipt re-import.
 
 **Codex assignment** · Implement a local plan exporter and receipt and verification importers. Model a service-owner handoff. Do not add an apply command.
 

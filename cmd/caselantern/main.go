@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/SecuritahGuy/caselantern/internal/advisory"
+	"github.com/SecuritahGuy/caselantern/internal/change"
 	"github.com/SecuritahGuy/caselantern/internal/replay"
 	"github.com/SecuritahGuy/caselantern/internal/report"
 	appversion "github.com/SecuritahGuy/caselantern/internal/version"
@@ -19,7 +22,7 @@ var version = appversion.Current
 func main() { os.Exit(run(os.Args[1:])) }
 func run(args []string) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE | replay --pack FILE --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR\n", version)
+		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE | replay --pack FILE --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR\n", version)
 		return 0
 	}
 	switch args[0] {
@@ -32,10 +35,202 @@ func run(args []string) int {
 		return runValidate(args[1:])
 	case "replay":
 		return runReplay(args[1:])
+	case "plan":
+		return runPlan(args[1:])
+	case "receipt":
+		return runReceipt(args[1:])
+	case "verify":
+		return runVerify(args[1:])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: caselantern version | validate | replay | import")
+		fmt.Fprintln(os.Stderr, "usage: caselantern version | validate | replay | import | plan | receipt | verify")
 		return 2
 	}
+}
+
+func runPlan(args []string) int {
+	f := flag.NewFlagSet("plan", flag.ContinueOnError)
+	f.SetOutput(os.Stderr)
+	input := f.String("input", "", "change-plan-request/v1alpha1 JSON")
+	out := f.String("out", "", "new plan JSON file")
+	created := f.String("created-at", "", "explicit RFC3339 plan clock (defaults to current UTC)")
+	if f.Parse(args) != nil || *input == "" || *out == "" || f.NArg() != 0 {
+		return 2
+	}
+	r, _, err := change.LoadRequest(*input)
+	if err != nil {
+		if errors.Is(err, change.ErrIO) {
+			fmt.Fprintln(os.Stderr, "plan_input_io_error")
+			return 3
+		}
+		fmt.Fprintln(os.Stderr, "plan_rejected")
+		return 2
+	}
+	now := time.Now().UTC()
+	if *created != "" {
+		now, err = time.Parse(time.RFC3339Nano, *created)
+		if err != nil || !hasZone(*created) {
+			fmt.Fprintln(os.Stderr, "invalid_plan_time")
+			return 2
+		}
+		now = now.UTC()
+	}
+	p, err := change.CreatePlan(r, now)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "plan_rejected")
+		return 2
+	}
+	b, err := json.MarshalIndent(p, "", "  ")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "plan_encode_error")
+		return 3
+	}
+	if err = writeExclusive(*out, append(b, '\n')); err != nil {
+		fmt.Fprintln(os.Stderr, "plan_output_conflict_or_io_error")
+		return 3
+	}
+	state := "blocked"
+	if p.Actionable {
+		state = "ready_for_owner_review"
+	}
+	fmt.Printf("Plan %s: %s; blockers %d\n", p.PlanID, state, len(p.Blockers))
+	return 0
+}
+
+func runReceipt(args []string) int {
+	f := flag.NewFlagSet("receipt", flag.ContinueOnError)
+	f.SetOutput(os.Stderr)
+	planPath := f.String("plan", "", "plan JSON file")
+	input := f.String("input", "", "external receipt JSON file")
+	assessment := f.String("assessment", "", "optional source assessment to retain investigation findings")
+	out := f.String("out", "", "new report directory")
+	if f.Parse(args) != nil || *planPath == "" || *input == "" || *out == "" || f.NArg() != 0 {
+		return 2
+	}
+	p, pb, err := change.LoadPlan(*planPath)
+	if err != nil {
+		return changeInputExit("plan", err)
+	}
+	r, rb, err := change.LoadReceipt(*input)
+	if err != nil {
+		return changeInputExit("receipt", err)
+	}
+	base, err := optionalAssessment(*assessment)
+	if err != nil {
+		return changeInputExit("assessment", err)
+	}
+	var obs *change.Observation
+	var ob []byte
+	result := change.Evaluate(p, pb, r, rb, obs, ob)
+	return writeWorkflowReport(result, base, change.Hash(rb), *out, "change_receipt", "change-receipt/v1alpha1")
+}
+
+func runVerify(args []string) int {
+	f := flag.NewFlagSet("verify", flag.ContinueOnError)
+	f.SetOutput(os.Stderr)
+	planPath := f.String("plan", "", "plan JSON file")
+	receiptPath := f.String("receipt", "", "external receipt JSON file")
+	observationPath := f.String("observation", "", "fresh target observation JSON file")
+	assessment := f.String("assessment", "", "optional source assessment to retain investigation findings")
+	out := f.String("out", "", "new report directory")
+	if f.Parse(args) != nil || *planPath == "" || *receiptPath == "" || *observationPath == "" || *out == "" || f.NArg() != 0 {
+		return 2
+	}
+	p, pb, err := change.LoadPlan(*planPath)
+	if err != nil {
+		return changeInputExit("plan", err)
+	}
+	r, rb, err := change.LoadReceipt(*receiptPath)
+	if err != nil {
+		return changeInputExit("receipt", err)
+	}
+	o, ob, err := change.LoadObservation(*observationPath)
+	if err != nil {
+		return changeInputExit("observation", err)
+	}
+	base, err := optionalAssessment(*assessment)
+	if err != nil {
+		return changeInputExit("assessment", err)
+	}
+	result := change.Evaluate(p, pb, r, rb, &o, ob)
+	return writeWorkflowReport(result, base, change.Hash(ob), *out, "change_verification", "verification-observation/v1alpha1")
+}
+
+func changeInputExit(kind string, err error) int {
+	if errors.Is(err, change.ErrIO) {
+		fmt.Fprintln(os.Stderr, kind+"_io_error")
+		return 3
+	}
+	fmt.Fprintln(os.Stderr, kind+"_rejected")
+	return 2
+}
+
+func optionalAssessment(path string) (*report.Report, error) {
+	if path == "" {
+		return nil, nil
+	}
+	r, err := report.Import(path)
+	if err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
+func writeWorkflowReport(result change.Result, base *report.Report, inputHash, out, sourceKind, sourceSchema string) int {
+	if err := prepareOutput(out); err != nil {
+		fmt.Fprintln(os.Stderr, "output_conflict_or_io_error")
+		return 3
+	}
+	created, err := os.Lstat(out)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "output_io_error")
+		return 3
+	}
+	r := report.Report{Schema: "advisory-report/v1alpha1", EngineVersion: version, SourceKind: sourceKind, SourceSchema: sourceSchema, InputSHA256: inputHash, Coverage: "unavailable", Incident: "undetermined", Findings: []report.Finding{}, Sources: []report.CoverageSource{}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown"}
+	if base != nil {
+		r = *base
+		r.Findings = append([]report.Finding{}, base.Findings...)
+		r.Sources = append([]report.CoverageSource{}, base.Sources...)
+	}
+	r.ChangePlan = &result.Plan
+	r.ChangeReceipt = &result.Receipt
+	r.VerificationDetails = &result.Verification
+	r.Verification = result.Verification.Status
+	r.Sources = append(r.Sources, report.CoverageSource{Source: "change_management", Status: "read_as_reported", ReasonCodes: nonemptyCode(result.Receipt.ReasonCode), Counts: map[string]int{"items": len(result.Receipt.Items)}})
+	if err = report.Write(out, r); err != nil {
+		removeCreatedEmptyDirectory(out, created)
+		fmt.Fprintln(os.Stderr, "output_write_error")
+		return 3
+	}
+	fmt.Printf("Change report ready: receipt %s; verification %s; incident %s\n", result.Receipt.Status, result.Verification.Status, r.Incident)
+	return 0
+}
+
+func nonemptyCode(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return []string{s}
+}
+
+func writeExclusive(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	info, _ := f.Stat()
+	_, writeErr := f.Write(data)
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		now, e := os.Lstat(path)
+		if e == nil && info != nil && os.SameFile(info, now) {
+			_ = os.Remove(path)
+		}
+		if writeErr != nil {
+			return writeErr
+		}
+		return closeErr
+	}
+	return nil
 }
 func runValidate(args []string) int {
 	f := flag.NewFlagSet("validate", flag.ContinueOnError)
