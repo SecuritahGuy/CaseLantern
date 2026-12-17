@@ -10,7 +10,7 @@ The current 0.6 development build imports legacy IIS Sentinel assessment JSON an
 
 ## Build and use
 
-Go 1.27 or newer is required to build. The YAML and JSON Schema dependencies are pure Go; builds do not require cgo. Runtime validation and replay use the embedded schema and work offline.
+The build commands below require a source checkout and Go 1.27 or newer. If you extracted a release archive, start with the version or replay command. The archive includes the example inputs used below. The YAML and JSON Schema dependencies are pure Go; builds do not require cgo. Runtime validation and replay use the embedded schema and work offline.
 
 ```sh
 go build -trimpath -o caselantern ./cmd/caselantern
@@ -62,7 +62,7 @@ The reviewed checks are deliberately narrow:
 | `windows.audit.security.channel_availability` | `Get-WinEvent -ListLog Security`; tests channel availability only | None |
 | `windows.audit.system.channel_availability` | `Get-WinEvent -ListLog System`; tests channel availability only | None |
 
-A completed audit-channel check means the channel was accessible at collection time. The collector does not inspect event records, estimate retention, or infer host protection. Errors are reduced to safe outcome and reason codes. It never includes machine/user names, host paths, raw event messages, or exception text, and it creates the destination exclusively rather than overwriting a file. Current checks are architecture independent; the interchange contract keeps `architecture_limited` distinct for future reviewed checks.
+A completed channel check means CaseLantern could read the log settings at collection time. The service-state record remains visible as a configuration observation and does not trigger incident review. The collector does not inspect event records, estimate retention, or infer host protection. Errors are reduced to safe outcome and reason codes. It never includes machine/user names, host paths, raw event messages, or exception text, and it creates the destination exclusively rather than overwriting a file. Current checks are architecture independent; the interchange contract keeps `architecture_limited` distinct for future reviewed checks.
 
 Import the saved file on the analysis workstation using the ordinary `caselantern import` command. Mocked Pester coverage runs under Windows PowerShell in CI and sends every generated fixture through the Go importer. The collector and all current fixtures are synthetic/tested behavior; no genuine upstream export or approved live-lab comparison has been completed.
 
@@ -74,4 +74,4 @@ See the [JSON contract](docs/JSON_CONTRACT.md), [import schema](docs/advisory-re
 
 The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. CI is configured for native tests and builds on Windows, Linux, and macOS, plus a separate cgo-enabled Linux race job. The workflow configuration is not itself a pass; the latest observed cross-platform pass remains commit `10354a6`, before the current local changes. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.
 
-Local release preparation targets all six Windows, Linux, and macOS amd64/arm64 combinations with `go run ./tools/release --out NEW-DIRECTORY`. It refuses a dirty worktree and an existing destination, creates cgo-free deterministic ZIP archives with checksums and build provenance, and smoke-tests the native target. Archives are unsigned and are not public releases. See the [platform support evidence matrix](docs/PLATFORM_SUPPORT.md).
+Local release preparation targets all six Windows, Linux, and macOS amd64/arm64 combinations with `go run ./tools/release --out NEW-DIRECTORY`. It refuses a dirty worktree and an existing destination, builds from the pinned Git tree, creates cgo-free deterministic ZIP archives with checksums and build provenance, and smoke-tests the native target. Archives are unsigned and are not public releases. See the [platform support evidence matrix](docs/PLATFORM_SUPPORT.md).

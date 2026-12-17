@@ -32,7 +32,9 @@ type buildInfo struct {
 }
 
 var targets = []target{{"windows", "amd64"}, {"windows", "arm64"}, {"linux", "amd64"}, {"linux", "arm64"}, {"darwin", "amd64"}, {"darwin", "arm64"}}
-var included = []string{"README.md", "CHANGELOG.md", "SECURITY.md", "ROADMAP.md", "go.mod", "go.sum", "docs", "packs"}
+var included = []string{"README.md", "CHANGELOG.md", "SECURITY.md", "ROADMAP.md", "go.mod", "go.sum", "docs", "packs",
+	"reference/README.md", "reference/iis/full.json", "reference/iis/archives.json", "reference/evidence/windows-assessment-v1alpha1.json",
+	"reference/replay/iis.log", "reference/replay/nginx.jsonl", "tools/windows/Export-CaseLanternEvidence.ps1"}
 
 func main() { os.Exit(run()) }
 func run() int {
@@ -68,7 +70,7 @@ func build(out string) error {
 		return fmt.Errorf("Go toolchain unavailable")
 	}
 	goVersion := strings.TrimSpace(string(goVersionBytes))
-	root, err := os.Getwd()
+	repo, err := os.Getwd()
 	if err != nil {
 		return err
 	}
@@ -77,6 +79,10 @@ func build(out string) error {
 		return err
 	}
 	defer os.RemoveAll(tmp)
+	root := filepath.Join(tmp, "source")
+	if err := snapshotCommit(repo, root, commit); err != nil {
+		return err
+	}
 	archives := make(map[string][]byte, len(targets))
 	for _, t := range targets {
 		binName := "caselantern"
@@ -121,6 +127,50 @@ func build(out string) error {
 	}
 	return os.WriteFile(filepath.Join(out, "SHA256SUMS"), []byte(sums.String()), 0600)
 }
+
+// Read the pinned tree and its blobs directly, bypassing checkout filters and local files.
+func snapshotCommit(repo, root, commit string) error {
+	tree := exec.Command("git", "ls-tree", "-rz", commit)
+	tree.Dir = repo
+	entries, err := tree.Output()
+	if err != nil {
+		return err
+	}
+	for _, entry := range bytes.Split(bytes.TrimSuffix(entries, []byte{0}), []byte{0}) {
+		header, name, found := strings.Cut(string(entry), "\t")
+		fields := strings.Fields(header)
+		local, pathErr := filepath.Localize(name)
+		if !found || len(fields) != 3 || fields[1] != "blob" ||
+			(fields[0] != "100644" && fields[0] != "100755") || pathErr != nil ||
+			strings.ContainsAny(name, "\\:") {
+			return fmt.Errorf("unsupported source tree entry")
+		}
+		blob := exec.Command("git", "cat-file", "blob", fields[2])
+		blob.Dir = repo
+		data, err := blob.Output()
+		if err != nil {
+			return err
+		}
+		dest := filepath.Join(root, local)
+		if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
+			return err
+		}
+		f, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err != nil {
+			return err
+		}
+		_, writeErr := f.Write(data)
+		closeErr := f.Close()
+		if writeErr != nil {
+			return writeErr
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+	}
+	return nil
+}
+
 func cleanBuildEnv(t target) []string {
 	env := []string{}
 	for _, kv := range os.Environ() {

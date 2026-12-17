@@ -42,6 +42,8 @@ That timestamp is reported as `2026-12-16T01:42:19Z`. The fixture is a custom JS
 
 On macOS or Linux, reproduce the synthetic replay benchmarks after building the CLI:
 
+The benchmark helper requires a source checkout.
+
 ```sh
 python3 tools/benchmark_replay.py ./caselantern
 ```

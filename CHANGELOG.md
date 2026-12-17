@@ -4,6 +4,11 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Check receipt, observation, and boot timelines against the evaluation clock. Report the evaluated plan and observation digests separately from provider claims and keep outstanding restart status visible.
+- Require explicit restart and revocation booleans, validate content version floors, and report the exact ZIP digest and evaluation time.
+- Build release archives from the pinned Git tree. Include the documented synthetic inputs and exclude ignored local files.
+- Keep routine Windows service observations out of incident review status. Require CI to discover and pass the mocked collector suite.
+
 - Require an attached assessment's original-byte digest to match the plan evidence digest before adding its findings to a change report.
 
 - Enforced LF checkout for Go source files so Windows formatting checks see the same source bytes as other platforms; reference fixtures remain byte-preserved.
