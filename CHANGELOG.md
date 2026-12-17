@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Enforced LF checkout for Go source files so Windows formatting checks see the same source bytes as other platforms; reference fixtures remain byte-preserved.
+
 - Added local release preparation for six OS/architecture targets with clean-tree provenance, cgo-free builds, deterministic ZIP packaging, per-archive SHA-256 sums, and a native executable smoke check. The archives are unsigned; no release was published.
 
 - Started M6 with offline Ed25519 verification for signed content ZIP bundles, external operator trust policies, expiration and revocation-freshness checks, downgrade floors, strict bounded archive membership and digest validation. No keys are bundled and no extraction or remediation occurs. Provider expansion remains unprioritized pending a concrete user-demand signal.
