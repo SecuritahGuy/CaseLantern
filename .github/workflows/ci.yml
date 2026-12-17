@@ -60,7 +60,7 @@ jobs:
         run: |
           Import-Module Pester
           $result = Invoke-Pester -Script tools/windows/Export-CaseLanternEvidence.Tests.ps1 -PassThru
-          if ($result.FailedCount -gt 0) { throw "Pester reported $($result.FailedCount) failed tests" }
+          if ($result.TotalCount -lt 9 -or $result.PassedCount -ne $result.TotalCount -or $result.FailedCount -gt 0) { throw "Expected at least nine passing collector tests. Pester ran $($result.TotalCount) and passed $($result.PassedCount)." }
   race:
     needs: test
     runs-on: ubuntu-latest

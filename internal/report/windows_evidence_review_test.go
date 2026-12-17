@@ -170,3 +170,18 @@ func TestReviewArchitectureLimitedOutcomeIsDistinct(t *testing.T) {
 		t.Fatalf("architecture limitation collapsed: %+v", r.Sources[0])
 	}
 }
+
+func TestConfigurationObservationDoesNotTriggerIncident(t *testing.T) {
+	doc := reviewEvidence(t)
+	finding := reviewArr(t, doc, "findings")[0].(map[string]any)
+	finding["kind"] = "configuration_observation"
+	finding["label"] = "World Wide Web Publishing Service state: Running"
+	r, err := reviewImport(t, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Incident != "undetermined" || len(r.Findings) != 1 ||
+		r.Findings[0].Kind != "configuration_observation" {
+		t.Fatalf("configuration observation changed incident status: %s (%+v)", r.Incident, r.Findings)
+	}
+}

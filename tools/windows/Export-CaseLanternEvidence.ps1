@@ -85,7 +85,7 @@ function Invoke-CaseLanternCollection {
     $document = [pscustomobject][ordered]@{
         schema = 'windows-evidence/v1alpha1'
         provider = [ordered]@{ id = 'caselantern.windows.readonly'; version = '0.4.0' }
-        origin = [ordered]@{ kind = 'windows_host_export'; label = ('Windows host assessment ' + [char]0x00E9 + ' read-only') }
+        origin = [ordered]@{ kind = 'windows_host_export'; label = 'Windows host assessment (read only)' }
         collection_time = [ordered]@{ status = 'known'; time_utc = $collectionTime }
         analysis_time = [ordered]@{ status = 'known'; time_utc = $analysisTime }
         capabilities = @($capabilities)

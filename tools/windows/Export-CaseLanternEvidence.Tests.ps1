@@ -9,7 +9,9 @@ function Invoke-MockedExport {
     $json = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
     if ($json.schema -ne 'windows-evidence/v1alpha1') { throw 'wrong schema' }
     if ($json.capabilities.Count -ne 3) { throw 'capability array was not preserved' }
-    if ($json.origin.label.IndexOf([char]0x00E9) -lt 0) { throw 'Unicode label was not preserved' }
+    # Exercise a non-ASCII origin label in the synthetic import only.
+    $json.origin.label = 'Synthetic Windows assessment ' + [char]0x00E9
+    [IO.File]::WriteAllText($path, ($json | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
     foreach ($capability in $json.capabilities) {
         foreach ($pointer in $capability.source_references) {
             if (-not $pointer.StartsWith('/')) { throw 'unsafe source reference' }
@@ -19,6 +21,8 @@ function Invoke-MockedExport {
         & $env:CASE_LANTERN_BIN import --input $path --out $reportDir
         if ($LASTEXITCODE -ne 0) { throw 'Go importer rejected generated export' }
         $report = [IO.File]::ReadAllText((Join-Path $reportDir 'report.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
+        if ($report.evidence.origin_label.IndexOf([char]0x00E9) -lt 0) { throw 'Unicode label was not preserved' }
+        if ($report.incident -ne 'undetermined') { throw 'Routine observations triggered incident review' }
         if ($report.source_kind -ne 'windows_evidence') { throw 'unexpected report source kind' }
         $html = [IO.File]::ReadAllText((Join-Path $reportDir 'report.html'), [Text.Encoding]::UTF8)
         if ($html.Contains('CASE_LANTERN_PRIVATE')) { throw 'private marker leaked to HTML' }

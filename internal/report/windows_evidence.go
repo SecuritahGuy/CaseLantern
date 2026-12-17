@@ -338,8 +338,12 @@ func importWindowsEvidence(original, parsed []byte, root obj) (Report, error) {
 			report.Limitations = unique(append(report.Limitations, "record_identity_incomplete"))
 		}
 	}
-	if len(report.Findings) > 0 {
-		report.Incident = "review_required"
+	for _, finding := range report.Findings {
+		for _, kind := range finding.Classifications {
+			if kind == "indicator_match" || kind == "behavioral_lead" {
+				report.Incident = "review_required"
+			}
+		}
 	}
 	report.UniqueRecords = len(report.Findings)
 	report.Coverage = calculateEvidenceCoverage(report.Sources)
