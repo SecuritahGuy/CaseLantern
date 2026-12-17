@@ -13,12 +13,15 @@ import (
 
 func TestArchiveIsDeterministicAndContainsProvenance(t *testing.T) {
 	root := t.TempDir()
-	inputs := []string{".gitignore", "docs/guide.md", "packs/training/pack.yaml"}
-	for _, name := range included {
-		if name != "docs" && name != "packs" {
-			inputs = append(inputs, name)
-		}
+	// The examples are listed independently of the packager so a missing path fails this test.
+	examples := []string{
+		"reference/README.md", "reference/iis/full.json", "reference/iis/archives.json",
+		"reference/evidence/windows-assessment-v1alpha1.json", "reference/replay/iis.log",
+		"reference/replay/nginx.jsonl", "reference/tomcat/response-integrity.json",
+		"tools/windows/Export-CaseLanternEvidence.ps1",
 	}
+	inputs := append([]string{".gitignore", "docs/guide.md", "packs/training/pack.yaml",
+		"README.md", "CHANGELOG.md", "SECURITY.md", "ROADMAP.md", "go.mod", "go.sum"}, examples...)
 	for _, name := range inputs {
 		p := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
@@ -101,7 +104,7 @@ func TestArchiveIsDeterministicAndContainsProvenance(t *testing.T) {
 			t.Fatal("native binary lost executable permissions")
 		}
 	}
-	for _, name := range []string{"caselantern", "BUILD.json", "docs/guide.md", "packs/training/pack.yaml"} {
+	for _, name := range append([]string{"caselantern", "BUILD.json", "docs/guide.md", "packs/training/pack.yaml"}, examples...) {
 		if !seen[name] {
 			t.Errorf("archive missing %s", name)
 		}
