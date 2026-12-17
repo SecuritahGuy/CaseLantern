@@ -91,6 +91,9 @@ type evidenceComponent struct {
 type evidenceFinding struct {
 	CapabilityID     string   `json:"capability_id"`
 	ComponentID      string   `json:"component_id"`
+	SourceScopeID    string   `json:"source_scope_id"`
+	ArchiveID        string   `json:"archive_id"`
+	Channel          string   `json:"channel"`
 	Kind             string   `json:"kind"`
 	Label            string   `json:"label"`
 	EventTimeUTC     *string  `json:"event_time_utc"`
@@ -214,7 +217,10 @@ func importWindowsEvidence(original, parsed []byte, root obj) (Report, error) {
 	}
 
 	findingsPerCapability := make(map[string]int)
-	for i, source := range doc.Findings {
+	identityIndexes := map[string]int{}
+	pointerIndexes := map[string]int{}
+	capabilitySets := []map[string]bool{}
+	for _, source := range doc.Findings {
 		if status := capSourceStatus[source.CapabilityID]; status != "read_as_reported" && status != "partial" {
 			return Report{}, safeEvidenceError("evidence_outcome_conflict")
 		}
@@ -227,9 +233,10 @@ func importWindowsEvidence(original, parsed []byte, root obj) (Report, error) {
 		componentID := source.ComponentID
 		refs := makeEvidenceReferences(source.SourceReferences)
 		f := Finding{
-			ID: fmt.Sprintf("finding-%06d", i+1), Family: "windows_evidence", Kind: kind,
+			Family: "windows_evidence", Kind: kind, CapabilityID: source.CapabilityID, CapabilityIDs: []string{source.CapabilityID},
 			EventTime: eventTime, EventTimeClaims: nonempty(eventTime), ComponentID: componentID,
-			Label: source.Label, Classifications: []string{kind}, IdentityStrength: "strong",
+			Label: source.Label, Classifications: []string{kind}, IdentityStrength: "weak",
+			SourceScopeID: source.SourceScopeID, ArchiveID: source.ArchiveID, Channel: source.Channel,
 			References: refs,
 		}
 		if source.EventID != nil {
@@ -238,12 +245,98 @@ func importWindowsEvidence(original, parsed []byte, root obj) (Report, error) {
 		if source.RecordID != nil {
 			f.RecordID = *source.RecordID
 		}
-		report.Findings = append(report.Findings, f)
-		findingsPerCapability[source.CapabilityID]++
+		if source.RecordID != nil && source.SourceScopeID != "" && source.Channel != "" {
+			archive := source.ArchiveID
+			if archive == "" && doc.Origin.Kind == "preserved_archive" {
+				archive = doc.Origin.ArchiveID
+			}
+			f.ArchiveID = archive
+			f.IdentityStrength = "strong"
+		}
+		key := ""
+		if f.IdentityStrength == "strong" {
+			key = fmt.Sprintf("id|%s|%s|%s|%s", f.ArchiveID, source.SourceScopeID, source.Channel, f.RecordID)
+		}
+		if key == "" && len(refs) == 1 {
+			key = fmt.Sprintf("ptr|%s|%s|%s|%s", f.ArchiveID, source.SourceScopeID, source.Channel, source.SourceReferences[0])
+		}
+		idx, exists := -1, false
+		if key != "" {
+			if strings.HasPrefix(key, "id|") {
+				idx, exists = identityIndexes[key]
+			} else {
+				idx, exists = pointerIndexes[key]
+			}
+		}
+		if exists {
+			old := &report.Findings[idx]
+			old.References = uniqueReferences(append(old.References, refs...))
+			old.Classifications = unique(append(old.Classifications, kind))
+			old.CapabilityIDs = unique(append(old.CapabilityIDs, source.CapabilityID))
+			if old.CapabilityID == "" || source.CapabilityID < old.CapabilityID {
+				old.CapabilityID = source.CapabilityID
+			}
+			if eventTime != "" {
+				old.EventTimeClaims = unique(append(old.EventTimeClaims, eventTime))
+				if len(old.EventTimeClaims) == 1 {
+					old.EventTime = eventTime
+				} else {
+					old.EventTime = ""
+					old.Warnings = unique(append(old.Warnings, "source_disagreement"))
+				}
+			}
+			if source.EventID != nil {
+				old.EventIDTextClaims = unique(append(old.EventIDTextClaims, *source.EventID))
+				if len(old.EventIDTextClaims) == 1 {
+					old.EventIDText = *source.EventID
+				} else {
+					old.EventIDText = ""
+					old.Warnings = unique(append(old.Warnings, "source_disagreement"))
+				}
+			}
+			if componentID != "" {
+				old.ComponentIDClaims = unique(append(old.ComponentIDClaims, componentID))
+			}
+			if len(old.ComponentIDClaims) > 1 {
+				old.ComponentID = ""
+				old.Warnings = unique(append(old.Warnings, "source_disagreement"))
+			}
+			if !capabilitySets[idx][source.CapabilityID] {
+				capabilitySets[idx][source.CapabilityID] = true
+				findingsPerCapability[source.CapabilityID]++
+			}
+		} else {
+			f.ID = fmt.Sprintf("finding-%06d", len(report.Findings)+1)
+			if source.EventID != nil {
+				f.EventIDTextClaims = []string{*source.EventID}
+			}
+			if componentID != "" {
+				f.ComponentIDClaims = []string{componentID}
+			}
+			report.Findings = append(report.Findings, f)
+			findingsPerCapability[source.CapabilityID]++
+			capabilitySets = append(capabilitySets, map[string]bool{source.CapabilityID: true})
+			idx = len(report.Findings) - 1
+			if key != "" {
+				if strings.HasPrefix(key, "id|") {
+					identityIndexes[key] = idx
+				} else {
+					pointerIndexes[key] = idx
+				}
+			}
+		}
 	}
 	for i := range report.Sources {
 		id := report.Sources[i].CapabilityID
 		report.Sources[i].Counts["findings"] = findingsPerCapability[id]
+		if report.Sources[i].CoverageUnit == "records" && report.Sources[i].Counts["findings"] > report.Sources[i].Counts["observed"] {
+			return Report{}, safeEvidenceError("evidence_findings_exceed_coverage")
+		}
+	}
+	for _, finding := range report.Findings {
+		if finding.IdentityStrength == "weak" {
+			report.Limitations = unique(append(report.Limitations, "record_identity_incomplete"))
+		}
 	}
 	if len(report.Findings) > 0 {
 		report.Incident = "review_required"
@@ -251,6 +344,19 @@ func importWindowsEvidence(original, parsed []byte, root obj) (Report, error) {
 	report.UniqueRecords = len(report.Findings)
 	report.Coverage = calculateEvidenceCoverage(report.Sources)
 	return report, nil
+}
+
+func uniqueReferences(in []Reference) []Reference {
+	seen := map[string]bool{}
+	out := make([]Reference, 0, len(in))
+	for _, r := range in {
+		k := r.Pointer + "|" + r.Alias
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func outputEvidenceTime(claim evidenceTimeClaim) EvidenceTime {
@@ -369,8 +475,27 @@ func validateEvidenceSemantics(root obj, doc evidenceDoc) error {
 				return safeEvidenceError("evidence_event_time_invalid")
 			}
 		}
+		for _, identifier := range []*string{finding.RecordID, finding.EventID} {
+			if identifier != nil {
+				if len(*identifier) == 0 || len(*identifier) > 20 {
+					return safeEvidenceError("evidence_identifier_invalid")
+				}
+				if _, err := strconv.ParseUint(*identifier, 10, 64); err != nil {
+					return safeEvidenceError("evidence_identifier_invalid")
+				}
+			}
+		}
 		if err := validatePointers(root, finding.SourceReferences); err != nil {
 			return err
+		}
+	}
+	observedFindings := map[string]int{}
+	for _, finding := range doc.Findings {
+		observedFindings[finding.CapabilityID]++
+	}
+	for id, cap := range caps {
+		if cap.Coverage.Unit == "records" && cap.Coverage.Observed == 0 && observedFindings[id] > 0 {
+			return safeEvidenceError("evidence_findings_exceed_coverage")
 		}
 	}
 	return nil

@@ -89,6 +89,8 @@
       "event_time_utc": "2026-12-16T01:42:19Z",
       "event_id": "18446744073709551615",
       "record_id": "9007199254740993",
+      "source_scope_id": "iis-request-log",
+      "channel": "IIS",
       "source_references": ["/findings/0", "/findings/0"]
     }
   ],
