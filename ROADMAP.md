@@ -88,7 +88,7 @@ review: windows.iis.servicing
 
 ## M3 · Prove reuse on a second workload
 
-**Implementation status · Mechanically complete; adoption decision open:** custom NGINX JSON Lines replay uses the shared matcher and report path. Versioned NGINX definitions replay the same fixture with content-only indicator changes and no CLI rebuild. Native Windows and Linux runs remain pending; the local native pass is on macOS. The time-saving target remains unmeasured without a fair earlier-toolkit baseline, so the adoption decision is open until comparable evidence is available. See [M3 review](docs/M3_REVIEW.md).
+**Implementation status · Mechanically complete; adoption decision open:** custom NGINX JSON Lines replay uses the shared matcher and report path. Versioned NGINX definitions replay the same fixture with content-only indicator changes and no CLI rebuild. Native Windows and Linux runs remain pending; the local native pass is on macOS. The time-saving target remains unmeasured without a fair earlier-toolkit baseline, so the adoption decision is open until comparable evidence is available. See [M3 review](docs/M3_REVIEW.md). A [Tomcat advisory evaluation](docs/TOMCAT_ADVISORY_EVALUATION.md) exercised the shared change workflow with synthetic, manually supplied claims. Direct Tomcat evidence analysis and the time-saving target remain open.
 
 **Codex assignment** · Add a reader for the supplied NGINX JSON Lines layout. Keep one shared matcher and renderer. Add a third training case by changing only a definition, documentation and expected data.
 

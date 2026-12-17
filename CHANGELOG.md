@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Documented a synthetic Tomcat advisory evaluation. The shared change workflow handled reviewed claims, and the CLI rejected unsupported proposal and raw evidence formats.
+
 - Documented an approved Windows lab export and byte-identical Windows and macOS import reports, with the unavailable IIS service check retained as a coverage gap.
 
 - Check receipt, observation, and boot timelines against the evaluation clock. Report the evaluated plan and observation digests separately from provider claims and keep outstanding restart status visible.
