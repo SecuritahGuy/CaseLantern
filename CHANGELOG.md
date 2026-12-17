@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Documented an approved Windows lab export and byte-identical Windows and macOS import reports, with the unavailable IIS service check retained as a coverage gap.
+
 - Check receipt, observation, and boot timelines against the evaluation clock. Report the evaluated plan and observation digests separately from provider claims and keep outstanding restart status visible.
 - Require explicit restart and revocation booleans, validate content version floors, and report the exact ZIP digest and evaluation time.
 - Build release archives from the pinned Git tree. Include the documented synthetic inputs and exclude ignored local files.

@@ -39,7 +39,7 @@ No event history is read. A successful channel check does not say that any event
 
 The suite requires Pester 5 and runs under Windows PowerShell 5.1 in CI. It uses mocks for every provider call and requires `CASE_LANTERN_BIN` to point to a built CLI. Tests cover successful output, denied access, missing channels, disabled channels, blocked calls, ambiguous status, partial results, mixed outcomes, UTF-8 Unicode, empty and singleton arrays, and no-overwrite behavior. Each generated synthetic export is imported by that CLI and its JSON/HTML report is checked. Go contract tests separately cover the architecture-limited outcome.
 
-Genuine upstream export compatibility, x86/x64 application-pool comparison, and the approved disposable-lab comparison remain open. Do not infer broader Windows client/server support from these host-independent checks.
+An [approved disposable UTM lab run](WINDOWS_LAB_VALIDATION.md) produced equivalent Windows and macOS reports. Genuine upstream export compatibility, a live W3SVC observation, and x86/x64 application-pool comparison remain open. Do not infer broader Windows client/server support from these host-independent checks.
 
 
 An ordinary IIS service state is recorded as a configuration observation. It remains visible even when the investigation status is `undetermined`. A completed channel check means CaseLantern could read the log settings. It did not inspect events or measure event retention. The `go build` example requires a source checkout. An extracted archive already contains the binary and the synthetic input.

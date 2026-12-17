@@ -64,7 +64,7 @@ The reviewed checks are deliberately narrow:
 
 A completed channel check means CaseLantern could read the log settings at collection time. The service-state record remains visible as a configuration observation and does not trigger incident review. The collector does not inspect event records, estimate retention, or infer host protection. Errors are reduced to safe outcome and reason codes. It never includes machine/user names, host paths, raw event messages, or exception text, and it creates the destination exclusively rather than overwriting a file. Current checks are architecture independent; the interchange contract keeps `architecture_limited` distinct for future reviewed checks.
 
-Import the saved file on the analysis workstation using the ordinary `caselantern import` command. Mocked Pester coverage runs under Windows PowerShell in CI and sends every generated fixture through the Go importer. The collector and all current fixtures are synthetic/tested behavior; no genuine upstream export or approved live-lab comparison has been completed.
+Import the saved file on the analysis workstation using the ordinary `caselantern import` command. Mocked Pester coverage runs under Windows PowerShell in CI and sends every generated fixture through the Go importer. An approved UTM lab export produced byte-identical Windows and macOS reports. The guest had no W3SVC result. A genuine upstream export and a live test on a host with IIS installed remain open. See the [Windows lab validation](docs/WINDOWS_LAB_VALIDATION.md).
 
 ## Report contract
 

@@ -4,7 +4,7 @@ The release packager targets Windows, Linux, and macOS on amd64 and arm64. A suc
 
 | Target | Build | Executed here | Provider evidence |
 |---|---|---|---|
-| Windows amd64 | cgo-disabled cross-build | Windows PowerShell 5.1 / Go importer exercised in UTM; native collector Pester mocks passed | Mocked local PowerShell checks only; no genuine upstream export or live collection |
+| Windows amd64 | cgo-disabled cross-build | Windows PowerShell 5.1 / Go importer exercised in UTM; native collector Pester mocks passed | Live [approved UTM export](WINDOWS_LAB_VALIDATION.md) and mocked checks. Live IIS-installed and genuine upstream export coverage remain open. |
 | Windows arm64 | cgo-disabled cross-build | Not run | None |
 | Linux amd64 | cgo-disabled cross-build | Not run on Linux in this session | None |
 | Linux arm64 | cgo-disabled cross-build | Not run | None |
