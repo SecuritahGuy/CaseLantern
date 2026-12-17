@@ -241,6 +241,9 @@ func Import(path string) (Report, error) {
 		return Report{}, e
 	}
 	root := v.(obj)
+	if root["schema"] == tomcatIntegritySchema {
+		return importTomcatIntegrity(original, b)
+	}
 	if _, hasSchema := root["schema"]; hasSchema {
 		return importWindowsEvidence(original, b, root)
 	}

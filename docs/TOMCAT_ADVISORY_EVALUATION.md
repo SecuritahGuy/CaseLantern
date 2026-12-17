@@ -1,6 +1,6 @@
 # CVE-2026-136989 advisory evaluation, 2026-12-17
 
-CaseLantern 0.6.0 at `f2b3833` accepted operator-supplied, synthetic Tomcat change claims through the existing plan, receipt, and verification commands. Direct Tomcat inventory, route evidence, and response integrity analysis require new evidence providers. The supplied research proposal remains outside the production pack catalog.
+CaseLantern 0.6.0 at `f2b3833` accepted operator-supplied, synthetic Tomcat change claims through the existing plan, receipt, and verification commands. Direct Tomcat inventory, route evidence, and response integrity analysis require new evidence providers. The supplied research proposal remains outside the production pack catalog. A subsequent [offline response integrity importer](TOMCAT_RESPONSE_INTEGRITY.md) supports a versioned JSON envelope for the paired synthetic evidence.
 
 Apache tracks this as a request/response mix-up issue. The Apache advisory pages confirm the following original Apache release boundaries. A vendor build or backport needs its own disposition.
 

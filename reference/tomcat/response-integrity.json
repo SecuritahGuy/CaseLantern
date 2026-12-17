@@ -1,0 +1,133 @@
+{
+  "schema": "tomcat-response-integrity/v1alpha1",
+  "issued": [
+    {
+      "run": "lab",
+      "attempt": "a",
+      "expected": "red1",
+      "backend": "h2",
+      "async_at_close": false,
+      "status": 200
+    },
+    {
+      "run": "lab",
+      "attempt": "b",
+      "expected": "blue1",
+      "backend": "h2",
+      "async_at_close": false,
+      "status": 200
+    },
+    {
+      "run": "lab",
+      "attempt": "c",
+      "expected": "red2",
+      "backend": "h2c",
+      "async_at_close": true,
+      "status": 499
+    },
+    {
+      "run": "lab",
+      "attempt": "d",
+      "expected": "blue2",
+      "backend": "http1",
+      "async_at_close": false,
+      "status": 499,
+      "edge": "h2"
+    },
+    {
+      "run": "lab",
+      "attempt": "e",
+      "expected": "red3",
+      "backend": "h2",
+      "async_at_close": false,
+      "status": 200
+    },
+    {
+      "run": "lab",
+      "attempt": "f",
+      "expected": "blue3",
+      "backend": "h2",
+      "async_at_close": false,
+      "status": 200
+    },
+    {
+      "run": "lab",
+      "attempt": "g",
+      "expected": "red4",
+      "backend": "unknown",
+      "async_at_close": null,
+      "status": 503
+    },
+    {
+      "run": "lab",
+      "attempt": "h",
+      "expected": "blue4",
+      "backend": "http1",
+      "async_at_close": false,
+      "status": 200
+    },
+    {
+      "run": "other",
+      "attempt": "a",
+      "expected": "blue5",
+      "backend": "h2",
+      "async_at_close": false,
+      "status": 200
+    },
+    {
+      "run": "lab",
+      "attempt": "i",
+      "expected": "red5",
+      "backend": "h2",
+      "async_at_close": false,
+      "status": 200
+    }
+  ],
+  "received": [
+    {
+      "run": "lab",
+      "attempt": "b",
+      "observed": "red1"
+    },
+    {
+      "run": "lab",
+      "attempt": "a",
+      "observed": "red1"
+    },
+    {
+      "run": "lab",
+      "attempt": "e",
+      "observed": "red3"
+    },
+    {
+      "run": "lab",
+      "attempt": "e",
+      "observed": "blue2"
+    },
+    {
+      "run": "lab",
+      "attempt": "g",
+      "observed": null
+    },
+    {
+      "run": "lab",
+      "attempt": "h",
+      "observed": "red4"
+    },
+    {
+      "run": "other",
+      "attempt": "a",
+      "observed": "blue5"
+    },
+    {
+      "run": "other",
+      "attempt": "f",
+      "observed": "red3"
+    },
+    {
+      "run": "lab",
+      "attempt": "i",
+      "observed": "red5"
+    }
+  ]
+}

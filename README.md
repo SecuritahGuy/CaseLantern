@@ -72,7 +72,7 @@ See the [JSON contract](docs/JSON_CONTRACT.md), [import schema](docs/advisory-re
 
 ## Development status
 
-The [CVE-2026-136989 evaluation](docs/TOMCAT_ADVISORY_EVALUATION.md) records how the shared change workflow handled a different advisory with synthetic claims. The Tomcat research proposal uses evidence formats the current CLI does not accept directly.
+The [CVE-2026-136989 evaluation](docs/TOMCAT_ADVISORY_EVALUATION.md) records how the shared change workflow handled a different advisory with synthetic claims. For independent expected and received response records, use the [offline Tomcat response integrity import](docs/TOMCAT_RESPONSE_INTEGRITY.md). The research proposal YAML remains outside the production pack catalog.
 
 The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. CI is configured for native tests and builds on Windows, Linux, and macOS, plus a separate cgo-enabled Linux race job. See the Actions results for the commit you plan to use. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.
 

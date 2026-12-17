@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Added a versioned offline Tomcat response integrity import with coverage counts, paired source references, and redacted JSON and HTML reports.
+
 - Documented a synthetic Tomcat advisory evaluation. The shared change workflow handled reviewed claims, and the CLI rejected unsupported proposal and raw evidence formats.
 
 - Documented an approved Windows lab export and byte-identical Windows and macOS import reports, with the unavailable IIS service check retained as a coverage gap.
