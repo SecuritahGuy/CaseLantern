@@ -1,16 +1,16 @@
 # Platform support evidence
 
-The release packager targets Windows, Linux, and macOS on amd64 and arm64. A successful cross-build is recorded as **built** only. Execution and provider testing are separate evidence levels; a cross-build alone does not establish a supported host.
+The following table records the [CI run for commit 1d39ca6](https://github.com/SecuritahGuy/CaseLantern/actions/runs/50129749084) on 2026-12-17 and the saved-export comparison using analyzer revision `f2b3833`. Cross-building alone does not establish platform support.
 
-| Target | Build | Executed here | Provider evidence |
-|---|---|---|---|
-| Windows amd64 | cgo-disabled cross-build | Windows PowerShell 5.1 / Go importer exercised in UTM; native collector Pester mocks passed | Live [approved UTM export](WINDOWS_LAB_VALIDATION.md) and mocked checks. Live IIS-installed and genuine upstream export coverage remain open. |
-| Windows arm64 | cgo-disabled cross-build | Not run | None |
-| Linux amd64 | cgo-disabled cross-build | Not run on Linux in this session | None |
-| Linux arm64 | cgo-disabled cross-build | Not run | None |
-| macOS amd64 | cgo-disabled cross-build | Not run on Intel macOS | None |
-| macOS arm64 | cgo-disabled native build and CLI smoke | Yes, on Apple Silicon macOS | Import/replay CLI tests; no platform-specific evidence provider |
+| Platform | Build target | CI execution | Saved-export import | Live collection |
+| --- | --- | --- | --- | --- |
+| Windows amd64 | Built | Go tests, vet, CLI smoke, and 9 mocked Pester tests passed | Imported at `f2b3833` | PowerShell 5.1, LocalSystem, AMD64 process; W3SVC absent |
+| Linux amd64 | Built | Go tests, vet, CLI smoke, and race job passed | No approved lab comparison recorded | None |
+| macOS arm64 | Built | Go tests, vet, and CLI smoke passed | Imported at `f2b3833` | None |
+| Linux arm64 | Built | No matrix job | Imported in UTM at `f2b3833` | None |
+| Windows arm64 | Cross-built | No matrix job | None | None |
+| macOS amd64 | Cross-built | No matrix job | None | None |
 
-The [CI run for commit 5410eb4](https://github.com/SecuritahGuy/CaseLantern/actions/runs/50088138698) passed Go tests on Windows, Linux, and macOS, the Windows mocked collector step, and the Linux race job. The current review commits have been tested locally on macOS and have not run in Actions. This records execution on specific CI runner images, not support for every OS release or architecture. Minimum operating-system versions, clean-machine installation, signed releases, and provider qualification remain open. See the [roadmap](../ROADMAP.md) for release gates.
+The [lab record](WINDOWS_LAB_VALIDATION.md) gives the shared input, JSON, and HTML digests and the collection scope. Minimum OS versions, clean-system installation, live IIS-installed collection, standard-user behavior, genuine upstream exports, signing, and notarization remain open.
 
-On 2026-12-17, [CI run 50123555040 for e262b8d](https://github.com/SecuritahGuy/CaseLantern/actions/runs/50123555040) passed Ubuntu, macOS, and the Linux race job. Windows failed because supplemental Tomcat fixture bytes were converted on checkout, so Windows Pester was skipped. The subsequent fixture attribute and independent schema tests are being validated in a new run. The original approved lab export remains private. Its Linux ARM64 import matched Windows and macOS byte for byte using the same analyzer revision. See [lab validation](WINDOWS_LAB_VALIDATION.md).
+To build unsigned local archives from a clean source tree, run `go run ./tools/release --out NEW-DIRECTORY`. The output includes one ZIP per target, a checksum list, example packs, and build provenance. Extract the appropriate archive and run its included `caselantern` executable; Go and network access are not required for normal analysis.
