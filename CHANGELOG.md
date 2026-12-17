@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Made the advisory pack schema portable across JSON Schema implementations and added per-check assessable evidence and pack provenance to replay reports.
+
 - Clarified the intended content-driven advisory system and the current supported evidence capabilities.
 
 - Import saved IIS Sentinel assessments, Windows evidence, and Tomcat response integrity records into redacted JSON and HTML reports with source references, provenance, coverage gaps, and lossless event identifiers.

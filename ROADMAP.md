@@ -8,3 +8,5 @@ CaseLantern operates offline, preserves evidence provenance, and keeps investiga
 - Qualify supported OS versions on clean systems and verify actual archives without a toolchain or network. Complete dependency inventory, provenance, release signing and key recovery. Review Windows signing and macOS signing and notarization before distribution. See [platform support](docs/PLATFORM_SUPPORT.md).
 
 Privileged execution requires a separate product and security decision. Inspection, proposal, approval, execution, and verification must remain separate.
+
+- Expand content-only acceptance cases as providers and check types are added. Each case should hold the binary, input bytes, and analysis window fixed while changing only a reviewed pack version and indicator, then verify provenance, field availability, and findings.

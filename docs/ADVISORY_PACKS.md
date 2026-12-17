@@ -53,3 +53,11 @@ The script reports row count, exact file size, replay elapsed time, and peak res
 Window bounds must be RFC3339 timestamps with explicit offsets and are inclusive. Reports contain line numbers, safe check IDs, pack and input digests, UTC analysis bounds, counters, and evidence coverage. They omit raw log fields, paths, and original collection time. `--max-records` limits retained matching records without stopping the scan or changing the input digest and total counters.
 
 A new source format should be added as a bounded parser/provider that produces the shared typed match records and coverage counters, then pass them through the existing report model and renderer. Advisory definitions should declare supported capabilities, not implement a second matcher or report engine.
+
+## Check evidence and matches
+
+Each replay report identifies the input format, review family, pack ID and version, and SHA-256 digests of the original pack and input bytes. A review family is guidance metadata and does not authorize a change.
+
+For the IIS example, `training-peer` has six assessable client IP values in six in-window rows and two hits. `training-agent` has three assessable user agents, three unavailable values, and one hit. The two matching records are at physical lines 5 and 9; line 5 matches both checks and remains one record. The HTML check table distinguishes missing evidence from a usable value with zero hits. Source-wide coverage also reflects malformed and out-of-window rows. Retention caps limit displayed findings without stopping the scan or changing counts.
+
+The published JSON Schema checks structure, supported fields, and source/review pairings. Use `caselantern validate` as well: it enforces UTF-8 byte limits, strict YAML syntax, duplicate IDs, nonblank values, IP parsing and normalization, and provider semantics.
