@@ -148,7 +148,7 @@ func runReceipt(args []string) int {
 	if err != nil {
 		return changeInputExit("receipt", err)
 	}
-	base, err := optionalAssessment(*assessment)
+	base, err := optionalAssessment(*assessment, p.Request.EvidenceSHA256)
 	if err != nil {
 		return changeInputExit("assessment", err)
 	}
@@ -181,7 +181,7 @@ func runVerify(args []string) int {
 	if err != nil {
 		return changeInputExit("observation", err)
 	}
-	base, err := optionalAssessment(*assessment)
+	base, err := optionalAssessment(*assessment, p.Request.EvidenceSHA256)
 	if err != nil {
 		return changeInputExit("assessment", err)
 	}
@@ -198,13 +198,16 @@ func changeInputExit(kind string, err error) int {
 	return 2
 }
 
-func optionalAssessment(path string) (*report.Report, error) {
+func optionalAssessment(path, expectedDigest string) (*report.Report, error) {
 	if path == "" {
 		return nil, nil
 	}
 	r, err := report.Import(path)
 	if err != nil {
 		return nil, err
+	}
+	if r.InputSHA256 != expectedDigest {
+		return nil, errors.New("assessment digest mismatch")
 	}
 	return &r, nil
 }

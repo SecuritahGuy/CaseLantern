@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Require an attached assessment's original-byte digest to match the plan evidence digest before adding its findings to a change report.
+
 - Enforced LF checkout for Go source files so Windows formatting checks see the same source bytes as other platforms; reference fixtures remain byte-preserved.
 
 - Added local release preparation for six OS/architecture targets with clean-tree provenance, cgo-free builds, deterministic ZIP packaging, per-archive SHA-256 sums, and a native executable smoke check. The archives are unsigned; no release was published.

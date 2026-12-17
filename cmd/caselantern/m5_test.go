@@ -13,6 +13,7 @@ import (
 func TestM5PlanReceiptAndVerificationCLI(t *testing.T) {
 	root := t.TempDir()
 	request := change.PlanRequest{Schema: "change-plan-request/v1alpha1", CaseID: "case-m5-01", Asset: change.AssetIdentity{Status: "confirmed", ID: "host-m5-01"}, ComponentID: "iis-site-01", AdvisoryID: "ADV-m5-01", FactsAsOf: "2026-12-15T22:00:00Z", Applicability: "applicable", PolicySHA256: strings.Repeat("a", 64), ContentSHA256: strings.Repeat("b", 64), EvidenceSHA256: strings.Repeat("c", 64), PackageID: "iis-package", CurrentRevision: "1.0.0", TargetRevision: "1.1.0", IntendedOutcome: "target revision installed and active", Blockers: []string{}, ResponsibleTeam: "windows-operations", RecoveryRoute: "approved change ticket", AcceptanceChecks: []string{"package-version", "component-active"}, ExpiresAt: "2026-12-18T00:00:00Z", MaxFactAgeHours: 72}
+	request.EvidenceSHA256 = "8b22e4f7521d88be5d9f1e577afc67200e4fc3a9182e7aa9afdf8a491a5d7cbc"
 	requestPath := writeJSON(t, root, "request.json", request)
 	planPath := filepath.Join(root, "plan.json")
 	if code := run([]string{"plan", "--input", requestPath, "--created-at", "2026-12-16T00:00:00Z", "--out", planPath}); code != 0 {
@@ -87,6 +88,16 @@ func TestM5ReceiptFromOtherAssetRemainsUnlinked(t *testing.T) {
 	summary := r["change_receipt"].(map[string]any)
 	if summary["linkage"] != "rejected" || summary["status"] != "rejected" || r["verification"] != "unknown" {
 		t.Fatalf("foreign receipt affected target: %v", r)
+	}
+}
+
+func TestOptionalAssessmentRequiresMatchingDigest(t *testing.T) {
+	const path = "../../reference/iis/full.json"
+	if _, err := optionalAssessment(path, strings.Repeat("c", 64)); err == nil {
+		t.Fatal("unrelated assessment accepted")
+	}
+	if _, err := optionalAssessment(path, "8b22e4f7521d88be5d9f1e577afc67200e4fc3a9182e7aa9afdf8a491a5d7cbc"); err != nil {
+		t.Fatalf("matching assessment rejected: %v", err)
 	}
 }
 
