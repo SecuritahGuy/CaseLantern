@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Added a separately invoked, Windows PowerShell 5.1 read-only collector for IIS service state and audit-channel availability, plus mocked Pester tests that verify synthetic exports through the Go importer.
+
 - Fixed the Windows CI formatting check to normalize Go tool path separators before checking for unformatted files.
 
 - Corrected Windows evidence reports to retain check attribution, mark incomplete identity weak, reconcile duplicate records with indexed source identity, preserve conflicting claims, reject unsafe numeric identifiers and findings beyond observed record coverage. Updated schemas and interpretation guidance, including a distinct architecture-limited outcome.

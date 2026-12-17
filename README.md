@@ -6,7 +6,7 @@ IIS Sentinel is the first integration example, not the product boundary. The roa
 
 ## Current implementation
 
-The current 0.4 build imports legacy IIS Sentinel assessment JSON and the versioned saved Windows evidence contract, validates strict offline advisory packs, and replays IIS W3C and a documented custom NGINX JSON Lines format. All paths use the shared report model and redacted JSON/HTML renderer. The Windows evidence importer carries provider, origin, collection-time, capability, component, and source-reference provenance without treating the analyst's workstation as the evidence subject. It reports unavailable checks explicitly. It does not collect evidence or change a host. See the [Windows evidence guide](docs/WINDOWS_EVIDENCE.md), [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
+The current 0.4 build imports legacy IIS Sentinel assessment JSON and the versioned saved Windows evidence contract, validates strict offline advisory packs, and replays IIS W3C and a documented custom NGINX JSON Lines format. All paths use the shared report model and redacted JSON/HTML renderer. The Windows evidence path imports provider, origin, collection-time, capability, component, and source-reference provenance without treating the analyst's workstation as the evidence subject. A separate Windows PowerShell 5.1 collector is included for an approved disposable lab; it reports IIS service state and audit-channel availability, but does not read event history or change a host. See the [Windows evidence guide](docs/WINDOWS_EVIDENCE.md), [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
 
 ## Build and use
 
@@ -41,6 +41,26 @@ go build -trimpath -o caselantern.exe ./cmd/caselantern
 The output path must not exist. Choose a trusted local parent directory. Reports are created with private permissions where supported. Exit codes are `0` for success (including partial coverage), `2` for usage or invalid input, and `3` for I/O or output conflicts. Help, pack validation, and replay are offline. Advisory packs are limited to 1 MiB, bounded YAML depth and node counts, and 128 checks. W3C replay streams logs up to 4 GiB, with a 1 MiB maximum physical line and a default 10,000 retained matching records (`--max-records` changes that cap without stopping the scan). RFC3339 window bounds require explicit offsets and are inclusive. Imported JSON accepts 32 MiB, 64 nested containers, and 100,000 source finding entries before reconciliation. Both formats reject ambiguous or unsupported structures. Imports hash original JSON bytes, and replay hashes the complete original log. Reports omit raw paths, request fields, user agents, and credentials.
 
 The operator must select a regular input file on a trusted local filesystem and use a trusted output parent. Symbolic links at the input file itself are refused. Network mounts and platform-specific reparse behavior cannot be identified uniformly by Go, so avoid network paths and reparse points. Output-directory creation is exclusive and existing content is never overwritten.
+
+## Read-only Windows export (PowerShell 5.1)
+
+The collector is a separate script and does not require the Go binary on the Windows evidence host. Run it only on an explicitly approved disposable lab, with a new local destination. Its required switch is an operator attestation; it does not detect whether a host is disposable. The parent directory must already exist and be on a local drive.
+
+```powershell
+.\tools\windows\Export-CaseLanternEvidence.ps1 -ApprovedDisposableLab -OutputPath C:\CaseLantern\windows-export.json
+```
+
+The reviewed checks are deliberately narrow:
+
+| Capability ID | Check and meaning | Component |
+| --- | --- | --- |
+| `windows.iis.service_state` | `Get-Service W3SVC`; records the service status only | `iis-w3svc` when the service can be observed |
+| `windows.audit.security.channel_availability` | `Get-WinEvent -ListLog Security`; tests channel availability only | None |
+| `windows.audit.system.channel_availability` | `Get-WinEvent -ListLog System`; tests channel availability only | None |
+
+A completed audit-channel check means the channel was accessible at collection time. The collector does not inspect event records, estimate retention, or infer host protection. Errors are reduced to safe outcome and reason codes. It never includes machine/user names, host paths, raw event messages, or exception text, and it creates the destination exclusively rather than overwriting a file. Current checks are architecture independent; the interchange contract keeps `architecture_limited` distinct for future reviewed checks.
+
+Import the saved file on the analysis workstation using the ordinary `caselantern import` command. Mocked Pester coverage runs under Windows PowerShell in CI and sends every generated fixture through the Go importer. The collector and all current fixtures are synthetic/tested behavior; no genuine upstream export or approved live-lab comparison has been completed.
 
 ## Report contract
 

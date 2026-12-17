@@ -52,6 +52,15 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then binary=caselantern-smoke.exe; fi
           go build -trimpath -o "$binary" ./cmd/caselantern
           "./$binary" version
+      - name: Test Windows collector with Pester mocks
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          CASE_LANTERN_BIN: ${{ github.workspace }}\caselantern-smoke.exe
+        run: |
+          Import-Module Pester
+          $result = Invoke-Pester -Script tools/windows/Export-CaseLanternEvidence.Tests.ps1 -PassThru
+          if ($result.FailedCount -gt 0) { throw "Pester reported $($result.FailedCount) failed tests" }
   race:
     needs: test
     runs-on: ubuntu-latest

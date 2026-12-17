@@ -23,4 +23,20 @@ The sample identifies a preserved archive, not the analyst's Mac. Its collection
 
 The normalized finding shows its `capability_id` in JSON and HTML. Per-capability `findings` counts unique records associated with that check; one source record can be attributed to multiple checks, so the sum of capability counts can exceed top-level `unique_records`. The sample identifies its finding with the `iis-events` check.
 
-This is M4a saved-evidence import only. It does not collect evidence, execute PowerShell, install or update software, change configuration, or remediate a host. Genuine upstream export compatibility and approved lab validation remain open.
+## PowerShell 5.1 read-only collector
+
+`tools/windows/Export-CaseLanternEvidence.ps1` is separately invoked and produces this same interchange contract. It requires `-ApprovedDisposableLab` and a new absolute drive-letter path. That switch records an operator attestation; it does not establish that the target is disposable. The script never modifies configuration and has no network, installation, remediation, or arbitrary command path. It writes UTF-8 JSON without a BOM and uses `CreateNew` so an existing destination is preserved. If writing fails after creating its file, it removes only that file. Diagnostics contain fixed reason codes rather than exception text or the destination path.
+
+Current mappings:
+
+| Capability ID | Read-only operation | Meaning of complete | Component |
+| --- | --- | --- | --- |
+| `windows.iis.service_state` | `Get-Service W3SVC` | Service status was observed (`Running`, `Stopped`, or another known service state) | `iis-w3svc` |
+| `windows.audit.security.channel_availability` | `Get-WinEvent -ListLog Security` | The Security channel was enabled and accessible at collection time | None |
+| `windows.audit.system.channel_availability` | `Get-WinEvent -ListLog System` | The System channel was enabled and accessible at collection time | None |
+
+No event history is read. A successful channel check does not say that any events were reviewed. Missing channels, access denial, disabled channels, blocked checks, and ambiguous structured status remain distinct. The current operations do not depend on process or application-pool architecture; future architecture-specific capabilities can report `architecture_limited` separately. The script includes no host name, account, filesystem path, raw event message, secret, or exception text in the export.
+
+The Pester 3.4 suite uses mocks for every provider call and requires `CASE_LANTERN_BIN` to point to a built CLI. Tests cover successful output, denied access, missing channels, disabled channels, blocked calls, ambiguous status, partial results, mixed outcomes, UTF-8 Unicode, empty and singleton arrays, and no-overwrite behavior. Each generated synthetic export is imported by that CLI and its JSON/HTML report is checked. Go contract tests separately cover the architecture-limited outcome.
+
+Genuine upstream export compatibility, x86/x64 application-pool comparison, and the approved disposable-lab comparison remain open. Do not infer broader Windows client/server support from these host-independent checks.
