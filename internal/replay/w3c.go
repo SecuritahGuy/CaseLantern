@@ -75,6 +75,7 @@ func (m Matcher) Match(ip netip.Addr, userAgent string) []string {
 }
 
 type Result struct {
+	Format        string
 	Digest        string
 	Records       []Record
 	TotalMatches  int
@@ -88,9 +89,21 @@ type Result struct {
 	UAPresent     int
 	HeaderMissing int
 	CheckHits     map[string]int
+	Counters      map[string]int
 }
 
 func Process(path string, pack advisory.Pack, start, end time.Time, capRecords int) (Result, error) {
+	switch pack.Definition.Source {
+	case "iis.w3c":
+		return processW3C(path, pack, start, end, capRecords)
+	case "nginx.jsonl":
+		return processNGINX(path, pack, start, end, capRecords)
+	default:
+		return Result{}, ErrLog
+	}
+}
+
+func processW3C(path string, pack advisory.Pack, start, end time.Time, capRecords int) (Result, error) {
 	if start.After(end) || capRecords < 0 {
 		return Result{}, ErrLog
 	}
@@ -116,7 +129,7 @@ func Process(path string, pack advisory.Pack, start, end time.Time, capRecords i
 	hash := sha256.New()
 	input := &limitedHashReader{r: io.TeeReader(f, hash), remaining: MaxLogBytes + 1}
 	br := bufio.NewReaderSize(input, 64<<10)
-	res := Result{Records: []Record{}, CheckHits: map[string]int{}}
+	res := Result{Format: "iis.w3c", Records: []Record{}, CheckHits: map[string]int{}, Counters: map[string]int{}}
 	matcher := NewMatcher(pack)
 	fields := map[string]int(nil)
 	lineNo, bytesRead := 0, int64(0)
@@ -374,6 +387,16 @@ func hasZone(s string) bool {
 }
 
 func BuildReport(result Result, pack advisory.Pack, start, end, analyzed time.Time) report.Report {
+	sourceName := "iis_w3c"
+	sourceKind := "w3c_replay"
+	findingFamily := "iis_w3c"
+	review := ""
+	if result.Format == "nginx.jsonl" {
+		sourceName = "nginx_jsonl"
+		sourceKind = "nginx_jsonl_replay"
+		findingFamily = "nginx_jsonl"
+		review = pack.Definition.Review
+	}
 	coverage := "read_as_reported"
 	reasons := []string{}
 	if result.InWindow == 0 {
@@ -386,6 +409,25 @@ func BuildReport(result Result, pack advisory.Pack, start, end, analyzed time.Ti
 		}
 		reasons = append(reasons, "coverage_incomplete")
 	}
+	if result.Malformed > 0 {
+		reasons = append(reasons, "malformed_rows")
+	}
+	if result.InvalidLayout > 0 {
+		reasons = append(reasons, "invalid_layout")
+	}
+	if result.InvalidTime > 0 {
+		reasons = append(reasons, "invalid_timestamps")
+	}
+	if result.Outside > 0 {
+		reasons = append(reasons, "rows_outside_window")
+	}
+	if result.IPPresent < result.InWindow {
+		reasons = append(reasons, "client_ip_incomplete")
+	}
+	if result.UAPresent < result.InWindow {
+		reasons = append(reasons, "user_agent_incomplete")
+	}
+	sort.Strings(reasons)
 	incident := "undetermined"
 	if result.TotalHits > 0 {
 		incident = "review_required"
@@ -393,15 +435,26 @@ func BuildReport(result Result, pack advisory.Pack, start, end, analyzed time.Ti
 	findingList := make([]report.Finding, 0, len(result.Records))
 	for i, rec := range result.Records {
 		line := rec.Line
-		findingList = append(findingList, report.Finding{ID: fmt.Sprintf("finding-%06d", i+1), Family: "iis_w3c", Kind: "advisory_match", Line: &line, EventTime: rec.Time.Format(time.RFC3339Nano), Indicators: append([]string(nil), rec.Checks...), IdentityStrength: "physical_line", References: []report.Reference{{Alias: fmt.Sprintf("line-%06d", line), Line: &line}}})
+		findingList = append(findingList, report.Finding{ID: fmt.Sprintf("finding-%06d", i+1), Family: findingFamily, Kind: "advisory_match", Line: &line, EventTime: rec.Time.Format(time.RFC3339Nano), Indicators: append([]string(nil), rec.Checks...), IdentityStrength: "physical_line", References: []report.Reference{{Alias: fmt.Sprintf("line-%06d", line), Line: &line}}})
 	}
-	sources := []report.CoverageSource{{Source: "iis_w3c", Status: coverage, ReasonCodes: reasons, Counts: map[string]int{"in_window_rows": result.InWindow, "outside_window_rows": result.Outside, "malformed_rows": result.Malformed, "invalid_layout_rows": result.InvalidLayout, "invalid_timestamps": result.InvalidTime, "total_match_records": result.TotalMatches, "retained_match_records": len(result.Records), "omitted_match_records": result.TotalMatches - len(result.Records), "total_check_hits": result.TotalHits}}}
-	metrics := []report.CoverageMetric{{Source: "iis_w3c", Field: "client_ip", Numerator: result.IPPresent, Denominator: result.InWindow, Ratio: ratio(result.IPPresent, result.InWindow)}, {Source: "iis_w3c", Field: "user_agent", Numerator: result.UAPresent, Denominator: result.InWindow, Ratio: ratio(result.UAPresent, result.InWindow)}}
+	sourceCounts := map[string]int{"in_window_rows": result.InWindow, "outside_window_rows": result.Outside, "malformed_rows": result.Malformed, "invalid_layout_rows": result.InvalidLayout, "invalid_timestamps": result.InvalidTime, "total_match_records": result.TotalMatches, "retained_match_records": len(result.Records), "omitted_match_records": result.TotalMatches - len(result.Records), "total_check_hits": result.TotalHits}
+	for key, value := range result.Counters {
+		sourceCounts[key] = value
+	}
+	sources := []report.CoverageSource{{Source: sourceName, Status: coverage, ReasonCodes: reasons, Counts: sourceCounts}}
+	metrics := []report.CoverageMetric{{Source: sourceName, Field: "client_ip", Numerator: result.IPPresent, Denominator: result.InWindow, Ratio: ratio(result.IPPresent, result.InWindow)}, {Source: sourceName, Field: "user_agent", Numerator: result.UAPresent, Denominator: result.InWindow, Ratio: ratio(result.UAPresent, result.InWindow)}}
 	for _, check := range pack.Definition.Checks {
 		hits := result.CheckHits[check.ID]
-		metrics = append(metrics, report.CoverageMetric{Source: "iis_w3c", Field: "check_" + check.ID, Numerator: hits, Denominator: result.InWindow, Ratio: ratio(hits, result.InWindow)})
+		metrics = append(metrics, report.CoverageMetric{Source: sourceName, Field: "check_" + check.ID, Numerator: hits, Denominator: result.InWindow, Ratio: ratio(hits, result.InWindow)})
 	}
-	return report.Report{Schema: "advisory-replay-report/v1alpha1", EngineVersion: appversion.Current, SourceKind: "w3c_replay", InputSHA256: result.Digest, Coverage: coverage, Incident: incident, UniqueRecords: result.TotalMatches, Findings: findingList, Sources: sources, Metrics: metrics, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Replay: &report.ReplayMetadata{InputFormat: "iis.w3c", PackID: pack.Definition.ID, PackVersion: pack.Definition.Version, PackSHA256: pack.SHA256, InputSHA256: result.Digest, StartUTC: start.UTC().Format(time.RFC3339Nano), EndUTC: end.UTC().Format(time.RFC3339Nano), AnalysisTimeUTC: analyzed.UTC().Format(time.RFC3339Nano), OriginalCollectionTime: "unknown", TotalMatchRecords: result.TotalMatches, RetainedMatchRecords: len(result.Records), OmittedMatchRecords: result.TotalMatches - len(result.Records), TotalCheckHits: result.TotalHits, RetainedCheckHits: retainedHits(result.Records), Counters: map[string]int{"in_window_rows": result.InWindow, "outside_window_rows": result.Outside, "malformed_rows": result.Malformed, "invalid_layout_rows": result.InvalidLayout, "invalid_timestamps": result.InvalidTime, "ip_present": result.IPPresent, "user_agent_present": result.UAPresent, "rows_without_fields_header": result.HeaderMissing}}}
+	counters := map[string]int{"in_window_rows": result.InWindow, "outside_window_rows": result.Outside, "malformed_rows": result.Malformed, "invalid_layout_rows": result.InvalidLayout, "invalid_timestamps": result.InvalidTime, "ip_present": result.IPPresent, "user_agent_present": result.UAPresent}
+	if result.Format == "iis.w3c" {
+		counters["rows_without_fields_header"] = result.HeaderMissing
+	}
+	for key, value := range result.Counters {
+		counters[key] = value
+	}
+	return report.Report{Schema: "advisory-replay-report/v1alpha1", EngineVersion: appversion.Current, SourceKind: sourceKind, InputSHA256: result.Digest, Coverage: coverage, Incident: incident, UniqueRecords: result.TotalMatches, Findings: findingList, Sources: sources, Metrics: metrics, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Replay: &report.ReplayMetadata{InputFormat: result.Format, Review: review, PackID: pack.Definition.ID, PackVersion: pack.Definition.Version, PackSHA256: pack.SHA256, InputSHA256: result.Digest, StartUTC: start.UTC().Format(time.RFC3339Nano), EndUTC: end.UTC().Format(time.RFC3339Nano), AnalysisTimeUTC: analyzed.UTC().Format(time.RFC3339Nano), OriginalCollectionTime: "unknown", TotalMatchRecords: result.TotalMatches, RetainedMatchRecords: len(result.Records), OmittedMatchRecords: result.TotalMatches - len(result.Records), TotalCheckHits: result.TotalHits, RetainedCheckHits: retainedHits(result.Records), Counters: counters}}
 }
 func retainedHits(records []Record) int {
 	n := 0

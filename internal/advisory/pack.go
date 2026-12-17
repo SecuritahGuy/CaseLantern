@@ -151,10 +151,13 @@ func Parse(data []byte) (Pack, error) {
 	if definition.Purpose, err = stringField(fields, "purpose", true); err != nil || len(definition.Purpose) > 128 || !identifierPattern.MatchString(definition.Purpose) {
 		return Pack{}, ErrInvalidPack
 	}
-	if definition.Source, err = stringField(fields, "source", true); err != nil || definition.Source != "iis.w3c" {
+	if definition.Source, err = stringField(fields, "source", true); err != nil || (definition.Source != "iis.w3c" && definition.Source != "nginx.jsonl") {
 		return Pack{}, ErrInvalidPack
 	}
-	if definition.Review, err = stringField(fields, "review", true); err != nil || definition.Review != "windows.iis.servicing" {
+	if definition.Review, err = stringField(fields, "review", true); err != nil {
+		return Pack{}, ErrInvalidPack
+	}
+	if (definition.Source == "iis.w3c" && definition.Review != "windows.iis.servicing") || (definition.Source == "nginx.jsonl" && definition.Review != "linux.nginx.servicing") {
 		return Pack{}, ErrInvalidPack
 	}
 	checksNode := fields["checks"]

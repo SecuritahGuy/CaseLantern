@@ -76,6 +76,11 @@ func TestIISReplayAcceptanceAndCap(t *testing.T) {
 	if strings.Contains(string(html), "/support") || strings.Contains(string(html), "TrainingClient") {
 		t.Fatal("sensitive log value leaked into HTML")
 	}
+	jsonReport, e := os.ReadFile(filepath.Join(dir, "report.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	validateReplayJSONSchema(t, jsonReport)
 }
 
 func TestMissingW3CFieldIsVisibleAsIncompleteCoverage(t *testing.T) {

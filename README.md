@@ -6,7 +6,7 @@ IIS Sentinel is the first integration example, not the product boundary. The roa
 
 ## Current implementation
 
-The current 0.2 build imports two IIS Sentinel JSON families (schema 1.5 full assessments and schema 1.0 preserved EVTX hunt exports), validates strict offline advisory packs, and replays the first raw source format, IIS W3C logs. It produces redacted JSON and standalone HTML reports through one shared report model and renderer. The pack model is designed to grow through reviewed source capabilities; supported raw formats are explicit, and arbitrary input is never guessed. Evidence collection, referenced-path inspection, workstation assessment, and remediation verification remain outside this milestone. See the [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
+The current 0.3 build imports two IIS Sentinel JSON families (schema 1.5 full assessments and schema 1.0 preserved EVTX hunt exports), validates strict offline advisory packs, and replays IIS W3C and a documented custom NGINX JSON Lines format. Both log readers use the same typed matcher and redacted JSON/HTML report path. The pack model can grow through reviewed source capabilities; supported formats are explicit, and arbitrary input is never guessed. Evidence collection, referenced-path inspection, workstation assessment, and remediation verification remain outside this milestone. See the [roadmap](ROADMAP.md), [advisory pack guide](docs/ADVISORY_PACKS.md), and [pinned upstream field review](docs/UPSTREAM.md).
 
 ## Build and use
 
@@ -17,6 +17,7 @@ go build -trimpath -o caselantern ./cmd/caselantern
 ./caselantern version
 ./caselantern validate --pack packs/iis-training/pack.yaml
 ./caselantern replay --pack packs/iis-training/pack.yaml --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out ./demo-replay
+./caselantern replay --pack packs/nginx-training/pack-v0.1.0.yaml --input reference/replay/nginx.jsonl --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z --out ./demo-nginx
 ./caselantern import --input reference/iis/full.json --out ./demo-full
 ./caselantern import --input reference/iis/archives.json --out ./demo-archives
 ```
@@ -28,6 +29,7 @@ go build -trimpath -o caselantern.exe ./cmd/caselantern
 ./caselantern.exe version
 ./caselantern.exe validate --pack packs/iis-training/pack.yaml
 ./caselantern.exe replay --pack packs/iis-training/pack.yaml --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out .\demo-replay
+./caselantern.exe replay --pack packs/nginx-training/pack-v0.1.0.yaml --input reference/replay/nginx.jsonl --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z --out .\demo-nginx
 ./caselantern.exe import --input reference/iis/full.json --out .\demo-full
 ./caselantern.exe import --input reference/iis/archives.json --out .\demo-archives
 ```

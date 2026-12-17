@@ -2,9 +2,9 @@
 
 CaseLantern advisory packs are offline YAML definitions. Version `advisory/v1alpha1` is intentionally strict: unknown keys, duplicate keys or check IDs, aliases, anchors, tags, merge keys, multiple documents, coercible non-string values, excessive sizes, and unsupported data capabilities are rejected. Pack errors are reported with a generic safe diagnostic. Each accepted pack is SHA-256 hashed from its original bytes.
 
-The first replay provider is `iis.w3c`. Checks are declarative exact matches over `client.ip` or `user_agent`; IP values are parsed and IPv4-mapped IPv6 values are normalized. User-agent values compare exactly. Unsupported fields or log formats need an explicit reviewed provider mapping and will not be guessed from arbitrary input.
+Replay providers currently support `iis.w3c` and `nginx.jsonl`. Checks are declarative exact matches over `client.ip` or `user_agent`; IP values are parsed and IPv4-mapped IPv6 values are normalized. User-agent values compare exactly. Unsupported fields or log formats need an explicit reviewed provider mapping and will not be guessed from arbitrary input.
 
-The earlier `pilot/v1` document in `reference/replay/iis.yaml` remains a historical design example. Production packs use `advisory/v1alpha1`, require owner and purpose metadata, and identify a version. See [the training pack](../packs/iis-training/pack.yaml) and [local schema](advisory-pack-v1alpha1.schema.json).
+The `pilot/v1` documents in `reference/replay/iis.yaml` and `reference/replay/nginx.yaml` remain historical design examples. Production packs use `advisory/v1alpha1`, require owner and purpose metadata, and identify a version. See the [IIS training pack](../packs/iis-training/pack.yaml), [NGINX training pack](../packs/nginx-training/pack-v0.1.0.yaml), and [local schema](advisory-pack-v1alpha1.schema.json).
 
 Validate and replay are offline:
 
@@ -14,7 +14,32 @@ caselantern replay --pack packs/iis-training/pack.yaml \
   --input reference/replay/iis.log \
   --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z \
   --out ./replay-report
+
+caselantern replay --pack packs/nginx-training/pack-v0.1.0.yaml \
+  --input reference/replay/nginx.jsonl \
+  --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z \
+  --out ./nginx-report
 ```
+
+## Custom NGINX JSON Lines format
+
+CaseLantern supports the synthetic JSON Lines layout in [`reference/replay/nginx.jsonl`](../reference/replay/nginx.jsonl). Each physical line is one JSON object. The reader uses `time_iso8601` (an RFC3339 timestamp with an offset), `remote_addr` (an IP address string), and `http_user_agent` (an exact-match string). `http_user_agent` may be absent or `null`; that row can still match its IP and the report shows incomplete user-agent coverage. Missing or invalid time cannot be placed in the analysis window. Missing, null, mistyped, or invalid IP values lower IP coverage; a valid user-agent match can still be retained. Unknown fields are ignored and never copied to reports. Duplicate keys, malformed JSON, extra JSON values after an object, and oversized lines are counted as skipped evidence.
+
+Example (synthetic):
+
+```json
+{"time_iso8601":"2026-12-15T20:42:19-05:00","remote_addr":"192.0.2.44","http_user_agent":"TrainingClient/1.0"}
+```
+
+That timestamp is reported as `2026-12-16T01:42:19Z`. The fixture is a custom JSON Lines layout, not the default NGINX combined log format. The reader does not parse combined logs.
+
+On macOS or Linux, reproduce the synthetic replay benchmarks after building the CLI:
+
+```sh
+python3 tools/benchmark_replay.py ./caselantern
+```
+
+The script reports row count, exact file size, replay elapsed time, and peak resident memory for each child process. Generated records use reserved documentation addresses and do not match the training pack. Measure cumulative Go allocations for the same two sizes with `go test ./internal/replay -run '^$' -bench BenchmarkReplayNGINXSyntheticSizes -benchmem -benchtime=1x`.
 
 Window bounds must be RFC3339 timestamps with explicit offsets and are inclusive. Reports contain line numbers, safe check IDs, pack and input digests, UTC analysis bounds, counters, and evidence coverage. They omit raw log fields, paths, and original collection time. `--max-records` limits retained matching records without stopping the scan or changing the input digest and total counters.
 

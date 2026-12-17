@@ -4,6 +4,9 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Added the custom NGINX JSON Lines provider using the existing typed matcher, coverage model, replay report schema, and HTML renderer. Added duplicate-key/trailing-value/type handling, strict per-line recovery, JSON Lines privacy and coverage tests, a normalized expected-results manifest, and synthetic replay documentation.
+- Added version 0.3.0, validated provider/review pairings for IIS and NGINX, and a content-only test harness that enumerates versioned NGINX training packs without embedding advisory values in Go code.
+- Added a dependency-free synthetic replay measurement script for row count, input size, elapsed time, and peak child RSS on macOS/Linux.
 - Added strict offline `advisory/v1alpha1` YAML packs and the `validate` command, plus streaming IIS W3C replay with explicit RFC3339 windows, typed IP/user-agent matching, complete input hashing, record-retention caps, evidence coverage, and physical line provenance.
 - Added a replay report variant through the shared report model and HTML renderer, a local JSON schema, an IIS training pack, migration guidance, parser/replay regression tests, and fuzz seeds. The synthetic IIS replay fixture reports 6 in-window rows, 1 outside-window row, 2 matching records, and 3 check hits.
 - Bumped the engine CLI version to 0.2.0 and added the pure-Go `go.yaml.in/yaml/v4` dependency for bounded strict YAML parsing.

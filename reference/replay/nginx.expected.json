@@ -1,0 +1,29 @@
+{
+  "fixture_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+  "window": {
+    "start": "2026-12-16T01:42:19Z",
+    "end": "2026-12-16T03:00:00Z"
+  },
+  "cases": [
+    {
+      "pack": "pack-v0.1.0.yaml",
+      "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+      "in_window": 2,
+      "outside": 0,
+      "malformed": 0,
+      "matches": 1,
+      "check_hits": 2,
+      "ip_present": 2,
+      "user_agent_present": 2,
+      "coverage": "read_as_reported",
+      "incident": "review_required",
+      "findings": [
+        {
+          "line": 1,
+          "time_utc": "2026-12-16T01:42:19Z",
+          "checks": ["training-peer", "training-agent"]
+        }
+      ]
+    }
+  ]
+}

@@ -60,7 +60,7 @@ func runReplay(args []string) int {
 	f := flag.NewFlagSet("replay", flag.ContinueOnError)
 	f.SetOutput(os.Stderr)
 	packPath := f.String("pack", "", "advisory definition YAML")
-	input := f.String("input", "", "W3C log file")
+	input := f.String("input", "", "log file supported by the selected pack")
 	startArg := f.String("start", "", "inclusive RFC3339 lower bound")
 	endArg := f.String("end", "", "inclusive RFC3339 upper bound")
 	out := f.String("out", "", "new output directory")

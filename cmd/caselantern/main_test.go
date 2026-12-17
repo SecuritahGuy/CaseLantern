@@ -114,3 +114,21 @@ func TestCLIRejectsPackBeforeCreatingReplayOutput(t *testing.T) {
 		t.Fatal("created output for invalid pack")
 	}
 }
+
+func TestCLINGINSCustomJSONLinesReplay(t *testing.T) {
+	d := t.TempDir()
+	out := filepath.Join(d, "nginx")
+	args := []string{"replay", "--pack", "../../packs/nginx-training/pack-v0.1.0.yaml", "--input", "../../reference/replay/nginx.jsonl", "--start", "2026-12-16T01:42:19Z", "--end", "2026-12-16T03:00:00Z", "--analysis-time", "2026-12-16T04:00:00Z", "--out", out}
+	if code := run(args); code != 0 {
+		t.Fatalf("NGINX replay exit %d", code)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "report.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"input_format": "nginx.jsonl"`, `"source_kind": "nginx_jsonl_replay"`, `"event_time": "2026-12-16T01:42:19Z"`, `"total_check_hits": 2`, `"line": 1`} {
+		if !strings.Contains(string(b), want) {
+			t.Fatalf("NGINX report missing %s", want)
+		}
+	}
+}
