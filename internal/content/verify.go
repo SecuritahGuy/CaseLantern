@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -103,6 +104,10 @@ func Verify(bundlePath, trustPath string, now time.Time) (Result, error) {
 	}
 	var policy TrustPolicy
 	if strictJSON(t, &policy) != nil {
+		return bad, ErrInvalid
+	}
+	var policyFields map[string]json.RawMessage
+	if json.Unmarshal(t, &policyFields) != nil || string(policyFields["minimum_versions"]) == "null" {
 		return bad, ErrInvalid
 	}
 	for id, floor := range policy.MinimumVersions {
@@ -307,67 +312,10 @@ func findKey(keys []TrustedKey, id string) (TrustedKey, bool) {
 }
 
 func strictJSON(data []byte, out any) error {
-	if hasDuplicateJSONKeys(data) {
+	if len(data) == 0 || len(data) > maxManifest {
 		return ErrInvalid
 	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
-	if err := d.Decode(out); err != nil {
-		return err
-	}
-	var extra any
-	if err := d.Decode(&extra); err != io.EOF {
-		return ErrInvalid
-	}
-	return nil
-}
-func hasDuplicateJSONKeys(data []byte) bool {
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	var value func() bool
-	value = func() bool {
-		tok, err := d.Token()
-		if err != nil {
-			return false
-		}
-		switch t := tok.(type) {
-		case json.Delim:
-			switch t {
-			case '{':
-				seen := map[string]bool{}
-				for d.More() {
-					k, err := d.Token()
-					if err != nil {
-						return false
-					}
-					key, ok := k.(string)
-					if !ok || seen[key] {
-						return true
-					}
-					seen[key] = true
-					if value() {
-						return true
-					}
-				}
-				_, err = d.Token()
-				return err != nil
-			case '[':
-				for d.More() {
-					if value() {
-						return true
-					}
-				}
-				_, err = d.Token()
-				return err != nil
-			}
-		}
-		return false
-	}
-	if value() {
-		return true
-	}
-	_, err := d.Token()
-	return err == nil
+	return jsonv2.Unmarshal(data, out, jsonv2.RejectUnknownMembers(true))
 }
 func readBounded(name string, limit int64) ([]byte, error) {
 	st, err := os.Lstat(name)

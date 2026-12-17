@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -189,15 +190,7 @@ func Read(path string, dst any) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrIO, err)
 	}
-	if len(raw) == 0 || len(raw) > maxDocument || !utf8.Valid(raw) || hasDuplicateKeys(raw) {
-		return nil, ErrInvalid
-	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err = d.Decode(dst); err != nil {
-		return nil, ErrInvalid
-	}
-	if d.Decode(new(any)) != io.EOF {
+	if decode(raw, dst) != nil {
 		return nil, ErrInvalid
 	}
 	return raw, nil
@@ -301,15 +294,7 @@ func decode(raw []byte, dst any) error {
 	if len(raw) == 0 || len(raw) > maxDocument || !utf8.Valid(raw) || hasDuplicateKeys(raw) {
 		return ErrInvalid
 	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err := d.Decode(dst); err != nil {
-		return err
-	}
-	if d.Decode(new(any)) != io.EOF {
-		return ErrInvalid
-	}
-	return nil
+	return jsonv2.Unmarshal(raw, dst, jsonv2.RejectUnknownMembers(true))
 }
 func LoadRequest(path string) (PlanRequest, []byte, error) {
 	var r PlanRequest
