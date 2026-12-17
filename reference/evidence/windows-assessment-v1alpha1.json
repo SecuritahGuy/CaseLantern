@@ -1,0 +1,96 @@
+{
+  "schema": "windows-evidence/v1alpha1",
+  "provider": {
+    "id": "synthetic-windows-provider",
+    "version": "1.2.0"
+  },
+  "origin": {
+    "kind": "preserved_archive",
+    "label": "Windows assessment export",
+    "archive_id": "archive-training-01"
+  },
+  "collection_time": {
+    "status": "unknown"
+  },
+  "analysis_time": {
+    "status": "known",
+    "time_utc": "2026-12-16T04:00:10Z"
+  },
+  "capabilities": [
+    {
+      "id": "iis-events",
+      "label": "IIS request observations",
+      "outcome": "complete",
+      "coverage": {"unit": "records", "expected": 2, "observed": 2},
+      "source_references": ["/capabilities/0", "/provider"]
+    },
+    {
+      "id": "configuration-check",
+      "label": "Configuration review",
+      "outcome": "complete",
+      "coverage": {"unit": "records", "expected": 1, "observed": 1},
+      "source_references": ["/capabilities/1"]
+    },
+    {
+      "id": "security-audit",
+      "label": "Security audit channel",
+      "outcome": "access_denied",
+      "reason_code": "access_denied",
+      "coverage": {"unit": "checks", "expected": 1, "observed": 0},
+      "source_references": ["/capabilities/2"]
+    },
+    {
+      "id": "system-audit",
+      "label": "System audit channel",
+      "outcome": "unavailable",
+      "reason_code": "audit_channel_unavailable",
+      "coverage": {"unit": "checks", "expected": 1, "observed": 0},
+      "source_references": ["/capabilities/3"]
+    },
+    {
+      "id": "optional-feature",
+      "label": "Optional feature check",
+      "outcome": "disabled",
+      "reason_code": "feature_disabled",
+      "coverage": {"unit": "checks", "expected": 1, "observed": 0},
+      "source_references": ["/capabilities/4"]
+    },
+    {
+      "id": "restricted-check",
+      "label": "Application-controlled check",
+      "outcome": "blocked",
+      "reason_code": "check_blocked",
+      "coverage": {"unit": "checks", "expected": 1, "observed": 0},
+      "source_references": ["/capabilities/5"]
+    },
+    {
+      "id": "localized-check",
+      "label": "Sicherheitsprüfung — Status unbekannt",
+      "outcome": "unknown",
+      "reason_code": "ambiguous_status_label",
+      "coverage": {"unit": "checks", "expected": 1, "observed": 0},
+      "source_references": ["/capabilities/6"]
+    }
+  ],
+  "components": [
+    {
+      "id": "iis-site-001",
+      "label": "Default <Site>",
+      "capability_id": "iis-events",
+      "source_references": ["/components/0"]
+    }
+  ],
+  "findings": [
+    {
+      "capability_id": "iis-events",
+      "component_id": "iis-site-001",
+      "kind": "behavioral_lead",
+      "label": "Request observation <review>",
+      "event_time_utc": "2026-12-16T01:42:19Z",
+      "event_id": "18446744073709551615",
+      "record_id": "9007199254740993",
+      "source_references": ["/findings/0", "/findings/0"]
+    }
+  ],
+  "private_notes": "PRIVATE_EVIDENCE_MARKER C:\\Training\\private-evidence"
+}

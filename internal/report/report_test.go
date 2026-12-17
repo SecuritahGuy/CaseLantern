@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 func TestFixtures(t *testing.T) {
@@ -132,6 +134,176 @@ func TestExactEventID(t *testing.T) {
 		t.Fatal("integer not preserved")
 	}
 }
+
+type rejectRemoteReportSchema struct{}
+
+func (rejectRemoteReportSchema) Load(string) (any, error) {
+	return nil, fmt.Errorf("remote schema disabled")
+}
+
+func TestWindowsSavedEvidenceImportAndReport(t *testing.T) {
+	fixture := "../../reference/evidence/windows-assessment-v1alpha1.json"
+	evidenceSchemaBytes, err := os.ReadFile("../../docs/windows-evidence-v1alpha1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(evidenceSchemaBytes, windowsEvidenceSchema) {
+		t.Fatal("documented and embedded Windows evidence schemas differ")
+	}
+	original, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := Import(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceDigest := sha256.Sum256(original)
+	if r.InputSHA256 != fmt.Sprintf("%x", sourceDigest) {
+		t.Fatal("saved evidence digest does not cover the original bytes")
+	}
+	afterImport, err := os.ReadFile(fixture)
+	if err != nil || !bytes.Equal(original, afterImport) {
+		t.Fatal("saved evidence input was modified")
+	}
+	if r.SourceKind != "windows_evidence" || r.SourceSchema != "windows-evidence/v1alpha1" || r.Coverage != "partial" || r.Incident != "review_required" {
+		t.Fatalf("unexpected evidence report summary: %+v", r)
+	}
+	if r.CollectedAt != "" || r.Evidence.CollectionTime.Status != "unknown" || r.Evidence.AnalysisTime.TimeUTC != "2026-12-16T04:00:10Z" {
+		t.Fatalf("collection and analysis time claims were mixed: %+v", r.Evidence)
+	}
+	if r.Evidence.OriginKind != "preserved_archive" || r.Evidence.ArchiveID != "archive-training-01" || len(r.Evidence.Components) != 1 || r.Evidence.Components[0].ID != "iis-site-001" {
+		t.Fatalf("origin or component provenance missing: %+v", r.Evidence)
+	}
+	if len(r.Findings) != 1 || r.Findings[0].EventTime != "2026-12-16T01:42:19Z" || r.Findings[0].EventIDText != "18446744073709551615" || r.Findings[0].RecordID != "9007199254740993" {
+		t.Fatalf("event values were not preserved losslessly: %+v", r.Findings)
+	}
+	if len(r.Findings[0].References) != 1 || r.Findings[0].References[0].Pointer != "/findings/0" {
+		t.Fatalf("duplicate references were not normalized: %+v", r.Findings[0].References)
+	}
+	statuses := map[string]CoverageSource{}
+	for _, source := range r.Sources {
+		statuses[source.CapabilityID] = source
+	}
+	if statuses["configuration-check"].Status != "read_as_reported" || statuses["configuration-check"].Counts["findings"] != 0 {
+		t.Fatalf("successful no-finding check was hidden: %+v", statuses["configuration-check"])
+	}
+	if len(statuses["configuration-check"].References) != 1 || statuses["configuration-check"].References[0].Pointer != "/capabilities/1" {
+		t.Fatalf("capability source reference missing: %+v", statuses["configuration-check"].References)
+	}
+	for id, reason := range map[string]string{
+		"security-audit": "access_denied", "system-audit": "audit_channel_unavailable",
+		"optional-feature": "feature_disabled", "restricted-check": "check_blocked",
+		"localized-check": "ambiguous_status_label",
+	} {
+		if statuses[id].Status != "unavailable" || len(statuses[id].ReasonCodes) != 1 || statuses[id].ReasonCodes[0] != reason {
+			t.Fatalf("missing evidence outcome %s: %+v", id, statuses[id])
+		}
+	}
+	if statuses["localized-check"].Outcome != "unknown" {
+		t.Fatalf("ambiguous localized label was interpreted: %+v", statuses["localized-check"])
+	}
+
+	out := t.TempDir()
+	if err = Write(out, r); err != nil {
+		t.Fatal(err)
+	}
+	reportBytes, err := os.ReadFile(filepath.Join(out, "report.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemaBytes, err := os.ReadFile("../../docs/advisory-report-v1alpha1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaBytes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiler := jsonschema.NewCompiler()
+	compiler.UseLoader(rejectRemoteReportSchema{})
+	compiler.AssertFormat()
+	const schemaURI = "urn:caselantern:schema:report:v1alpha1"
+	if err = compiler.AddResource(schemaURI, schemaDoc); err != nil {
+		t.Fatal(err)
+	}
+	compiled, err := compiler.Compile(schemaURI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var instance any
+	if err = json.Unmarshal(reportBytes, &instance); err != nil {
+		t.Fatal(err)
+	}
+	if err = compiled.Validate(instance); err != nil {
+		t.Fatalf("Windows evidence report schema: %v", err)
+	}
+	htmlBytes, err := os.ReadFile(filepath.Join(out, "report.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(htmlBytes)
+	for _, want := range []string{"Windows assessment export", "archive-training-01", "Collection time: unknown", "Configuration review", "findings: 0", "access_denied", "audit_channel_unavailable", "/capabilities/1", "Default &lt;Site&gt;", "Request observation &lt;review&gt;"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("HTML report omitted %q", want)
+		}
+	}
+	for _, private := range []string{"PRIVATE_EVIDENCE_MARKER", "C:\\Training\\private-evidence", "Darwin", "MacBook"} {
+		if strings.Contains(string(reportBytes), private) || strings.Contains(html, private) {
+			t.Fatalf("private or analyst-machine value leaked: %s", private)
+		}
+	}
+}
+
+func TestWindowsSavedEvidenceRejectsUnsupportedAndInconsistentClaims(t *testing.T) {
+	base, err := os.ReadFile("../../reference/evidence/windows-assessment-v1alpha1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]struct {
+		input string
+		code  string
+	}{
+		"unsupported version":                    {strings.Replace(string(base), "windows-evidence/v1alpha1", "windows-evidence/v9", 1), "unsupported_evidence_version"},
+		"private unknown property":               {strings.Replace(string(base), `"schema":`, `"not_in_contract": "private", "schema":`, 1), "evidence_schema_invalid"},
+		"overstated successful coverage":         {strings.Replace(string(base), `"expected": 2, "observed": 2`, `"expected": 2, "observed": 1`, 1), "evidence_outcome_inconsistent"},
+		"archive identity conflicts with origin": {strings.Replace(string(base), `"kind": "preserved_archive"`, `"kind": "windows_host_export"`, 1), "evidence_origin_inconsistent"},
+		"path used as display label":             {strings.Replace(string(base), "Default <Site>", `C:\\Training\\private`, 1), "evidence_label_invalid"},
+		"duplicate reference key":                {strings.Replace(string(base), `"schema": "windows-evidence/v1alpha1",`, `"schema": "windows-evidence/v1alpha1", "schema": "windows-evidence/v1alpha1",`, 1), "invalid_or_unsupported_input"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "input.json")
+			if err := os.WriteFile(path, []byte(tc.input), 0600); err != nil {
+				t.Fatal(err)
+			}
+			_, err := Import(path)
+			if err == nil || SafeImportError(err) != tc.code {
+				t.Fatalf("error = %v (%s), want safe code %s", err, SafeImportError(err), tc.code)
+			}
+		})
+	}
+}
+
+func TestLocalizedLegacyOutcomeStaysUnknown(t *testing.T) {
+	base, err := os.ReadFile("../../reference/iis/archives.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	localized := strings.Replace(string(base), `"Status": "Loaded"`, `"Status": "Nicht geladen"`, 1)
+	path := filepath.Join(t.TempDir(), "localized.json")
+	if err = os.WriteFile(path, []byte(localized), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Import(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Catalog["status"] != "unknown" {
+		t.Fatalf("localized legacy label was inferred: %q", r.Catalog["status"])
+	}
+}
+
 func TestRequiredNegativeInputs(t *testing.T) {
 	base, e := os.ReadFile("../../reference/iis/full.json")
 	if e != nil {

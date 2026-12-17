@@ -107,6 +107,8 @@ Map time_iso8601, remote_addr and http_user_agent into the same evidence model. 
 
 ## M4 · Connect Windows safely
 
+**M4a implementation status · Complete locally:** `import` also accepts the offline `windows-evidence/v1alpha1` saved-assessment contract. The contract records provider and origin provenance, explicit collection and analysis time claims, per-capability outcomes and coverage, stable components, and source references. JSON and HTML reports show unavailable checks beside completed checks. This does not implement collection. Genuine upstream exports, Windows lab validation, and the separately invoked PowerShell 5.1 collector remain open for M4b.
+
 **Codex assignment** · Define a narrow, versioned evidence interchange contract and build a separately invocable Windows PowerShell 5.1 collector for a disposable lab. Start by importing the existing assessment output. Reuse working native code where licensing permits, with upstream notices and attribution.
 
 - Separate read-only collection from installation. No execution of commands or paths supplied by a pack. Keep manual export and import usable where a new executable is disallowed on the server.

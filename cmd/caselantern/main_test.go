@@ -32,6 +32,31 @@ func TestCLIImportAndNoOverwrite(t *testing.T) {
 	}
 }
 
+func TestCLIImportsSavedWindowsEvidenceWithExistingCommand(t *testing.T) {
+	d := t.TempDir()
+	out := filepath.Join(d, "windows-evidence")
+	if code := run([]string{"import", "--input", "../../reference/evidence/windows-assessment-v1alpha1.json", "--out", out}); code != 0 {
+		t.Fatalf("saved Windows evidence import exit %d", code)
+	}
+	jsonReport, err := os.ReadFile(filepath.Join(out, "report.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{`"source_kind": "windows_evidence"`, `"origin_kind": "preserved_archive"`, `"archive_id": "archive-training-01"`, `"event_id_text": "18446744073709551615"`, `"collection_time": {`, `"status": "unknown"`} {
+		if !strings.Contains(string(jsonReport), value) {
+			t.Fatalf("saved evidence report missing %s", value)
+		}
+	}
+	for _, private := range []string{"PRIVATE_EVIDENCE_MARKER", "C:\\Training\\private-evidence", "MacBook"} {
+		if strings.Contains(string(jsonReport), private) {
+			t.Fatalf("private note or analyst machine leaked: %s", private)
+		}
+	}
+	if code := run([]string{"import", "--input", "../../reference/evidence/windows-assessment-v1alpha1.json", "--out", out}); code != 3 {
+		t.Fatalf("saved evidence output conflict exit %d", code)
+	}
+}
+
 func TestCLIMalformedInputHasNoSuccessfulOutput(t *testing.T) {
 	d := t.TempDir()
 	out := filepath.Join(d, "reject")

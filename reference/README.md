@@ -2,9 +2,13 @@
 
 All records here are synthetic. No production logs, credentials or indicators are required. Use the parent directory of reference as the project root. The Markdown instructions are the deliverable. These files give Codex concrete input and expected results.
 
+## Saved Windows evidence
+
+`evidence/windows-assessment-v1alpha1.json` is a synthetic example of the versioned saved-evidence contract. It includes a preserved archive identity, unknown collection time, a separate analysis time, successful and unavailable capability outcomes, a localized ambiguous label, a stable component, large event identifiers, duplicate references, escaped labels, and private notes that must not appear in reports. See [`docs/WINDOWS_EVIDENCE.md`](../docs/WINDOWS_EVIDENCE.md).
+
 ## M1 importer
 
-The seven initial files listed in iis/expected.json are deliberately small projections of fields used by IIS Sentinel at e6fad2aa. `upstream-shaped.json` adds a synthetic projection using source field names reviewed at that pinned commit, including `FileEvidence.Files.Path`/`Sha256` and full coverage counters. These hand-authored inputs are not a genuine export and do not certify end-to-end compatibility. Treat expected.json as test assertions only. Preserve bytes on checkout so SHA-256 comparisons remain meaningful. For a new Git repository use `reference/iis/*.json -text` and `reference/replay/* -text` in .gitattributes.
+The seven initial files listed in iis/expected.json are deliberately small projections of fields used by IIS Sentinel at e6fad2aa. `upstream-shaped.json` adds a synthetic projection using source field names reviewed at that pinned commit, including `FileEvidence.Files.Path`/`Sha256` and full coverage counters. These hand-authored inputs are not a genuine export and do not certify end-to-end compatibility. Treat expected.json as test assertions only. Preserve bytes on checkout so SHA-256 comparisons remain meaningful; this repository marks all `reference/**` fixtures `-text` in `.gitattributes`.
 
 - full.json repeats the same record under the aggregate and location arrays. Count it once and preserve both pointers.
 - archives.json intentionally reuses an integer greater than 2^53 in two different archive paths.

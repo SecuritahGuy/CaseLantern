@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["schema", "engine_version", "source_kind", "source_schema", "input_sha256", "collected_at", "coverage", "incident", "unique_records", "findings", "sources", "catalog", "applicability", "change", "restart", "verification"],
+  "required": ["schema", "engine_version", "source_kind", "source_schema", "input_sha256", "coverage", "incident", "unique_records", "findings", "sources", "catalog", "applicability", "change", "restart", "verification"],
   "properties": {
     "schema": {"const": "advisory-report/v1alpha1"},
     "engine_version": {"type": "string"},
     "source_kind": {"type": "string"},
-    "source_schema": {"enum": ["1.0", "1.5"]},
+    "source_schema": {"enum": ["1.0", "1.5", "windows-evidence/v1alpha1"]},
     "input_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "collected_at": {"type": "string", "format": "date-time"},
     "coverage": {"enum": ["unavailable", "partial", "read_as_reported"]},
@@ -14,22 +14,29 @@
     "unique_records": {"type": "integer", "minimum": 0},
     "findings": {"type": "array", "items": {"type": "object", "required": ["id", "family", "kind", "classifications", "identity_strength", "references"], "properties": {
       "id": {"type": "string"}, "family": {"type": "string"}, "kind": {"type": "string"}, "classifications": {"type": "array", "items": {"type": "string"}}, "identity_strength": {"enum": ["weak", "strong"]},
-      "event_time": {"type": "string", "format": "date-time"}, "event_time_claims": {"type": "array", "items": {"type": "string", "format": "date-time"}}, "record_id": {"type": "string"}, "event_id": {"type": "integer", "minimum": 0}, "event_id_claims": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "channel": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "file_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "indicators": {"type": "array", "items": {"type": "string"}}, "warnings": {"type": "array", "items": {"type": "string"}},
+      "event_time": {"type": "string", "format": "date-time"}, "event_id_text": {"type": "string"}, "component_id": {"type": "string"}, "label": {"type": "string"}, "event_time_claims": {"type": "array", "items": {"type": "string", "format": "date-time"}}, "record_id": {"type": "string"}, "event_id": {"type": "integer", "minimum": 0}, "event_id_claims": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "channel": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "file_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "indicators": {"type": "array", "items": {"type": "string"}}, "warnings": {"type": "array", "items": {"type": "string"}},
       "references": {"type": "array", "items": {"type": "object", "required": ["pointer", "alias"], "properties": {"pointer": {"type": "string"}, "alias": {"type": "string"}}, "additionalProperties": false}}
     }, "additionalProperties": false}},
-    "sources": {"type": "array", "items": {"type": "object", "required": ["source", "status"], "properties": {"source": {"type": "string"}, "scope": {"type": "string"}, "channel": {"type": "string"}, "status": {"enum": ["unavailable", "partial", "read_as_reported"]}, "reason_codes": {"type": "array", "items": {"type": "string"}}, "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}, "additionalProperties": false}},
+    "sources": {"type": "array", "items": {"type": "object", "required": ["source", "status"], "properties": {"source": {"type": "string"}, "capability_id": {"type": "string"}, "label": {"type": "string"}, "outcome": {"enum": ["complete", "partial", "access_denied", "unavailable", "disabled", "blocked", "unknown"]}, "coverage_unit": {"type": "string"}, "scope": {"type": "string"}, "channel": {"type": "string"}, "status": {"enum": ["unavailable", "partial", "read_as_reported"]}, "reason_codes": {"type": "array", "items": {"type": "string"}}, "references": {"type": "array", "items": {"$ref": "#/$defs/reference"}}, "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}, "additionalProperties": false}},
     "metrics": {"type": "array", "items": {"type": "object", "required": ["source", "field", "numerator", "denominator", "ratio"], "properties": {"source": {"type": "string"}, "scope": {"type": "string"}, "field": {"type": "string"}, "numerator": {"type": "integer", "minimum": 0}, "denominator": {"type": "integer", "minimum": 0}, "ratio": {"type": "string"}}, "additionalProperties": false}},
     "catalog": {"type": "object", "additionalProperties": {"type": "string"}},
     "applicability": {"type": "string"}, "applicability_claims": {"$ref": "#/$defs/statusClaims"},
-    "limitations": {"type": "array", "items": {"enum": ["historical_retention_unknown"]}},
+    "limitations": {"type": "array", "items": {"enum": ["historical_retention_unknown", "saved_evidence_is_provider_reported"]}},
     "change": {"type": "string"}, "change_claims": {"$ref": "#/$defs/statusClaims"},
     "restart": {"type": "string"}, "restart_claims": {"$ref": "#/$defs/statusClaims"}, "verification": {"type": "string"},
     "dispositions": {"type": "array", "items": {"type": "object", "required": ["advisory", "status", "restart", "reference"], "properties": {"advisory": {"type": "string"}, "status": {"type": "string"}, "baseline_statuses": {"type": "array", "items": {"type": "string"}}, "restart": {"type": "string"}, "reference": {"$ref":"#/$defs/reference"}}, "additionalProperties": false}},
-    "event_windows": {"type": "array", "items": {"type": "string"}}
+    "event_windows": {"type": "array", "items": {"type": "string"}},
+    "evidence": {"type": "object", "required": ["contract", "provider_id", "provider_version", "origin_kind", "collection_time", "analysis_time", "components"], "properties": {
+      "contract": {"const": "windows-evidence/v1alpha1"}, "provider_id": {"type": "string"}, "provider_version": {"type": "string"},
+      "origin_kind": {"enum": ["windows_host_export", "preserved_archive"]}, "origin_label": {"type": "string"}, "archive_id": {"type": "string"},
+      "collection_time": {"$ref": "#/$defs/evidenceTime"}, "analysis_time": {"$ref": "#/$defs/evidenceTime"},
+      "components": {"type": "array", "items": {"type": "object", "required": ["id", "label", "capability_id", "references"], "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "capability_id": {"type": "string"}, "references": {"type": "array", "items": {"$ref": "#/$defs/reference"}}, "additionalProperties": false}}}
+    }, "additionalProperties": false}
   },
   "additionalProperties": false,
   "$defs": {
     "reference": {"type":"object","required":["pointer","alias"],"properties":{"pointer":{"type":"string"},"alias":{"type":"string"}},"additionalProperties":false},
-    "statusClaims": {"type":"array","items":{"type":"object","required":["value","reference"],"properties":{"value":{"type":"string"},"reference":{"$ref":"#/$defs/reference"}},"additionalProperties":false}}
+    "statusClaims": {"type":"array","items":{"type":"object","required":["value","reference"],"properties":{"value":{"type":"string"},"reference":{"$ref":"#/$defs/reference"}},"additionalProperties":false}},
+    "evidenceTime": {"oneOf": [{"type":"object","required":["status","time_utc"],"properties":{"status":{"const":"known"},"time_utc":{"type":"string","format":"date-time"}},"additionalProperties":false},{"type":"object","required":["status"],"properties":{"status":{"const":"unknown"}},"additionalProperties":false}]}
   }
 }

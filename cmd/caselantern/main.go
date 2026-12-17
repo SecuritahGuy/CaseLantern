@@ -178,7 +178,7 @@ func runImport(args []string) int {
 	fmt.Printf("Report ready: %d unique records; coverage %s; incident %s\n", r.UniqueRecords, r.Coverage, r.Incident)
 	return 0
 }
-func safeError(error) string { return "invalid_or_unsupported_input" }
+func safeError(err error) string { return report.SafeImportError(err) }
 func removeCreatedEmptyDirectory(path string, created os.FileInfo) {
 	if created == nil || !created.IsDir() {
 		return

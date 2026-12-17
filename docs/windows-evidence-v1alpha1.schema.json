@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:caselantern:schema:windows-evidence:v1alpha1",
+  "title": "CaseLantern Windows saved evidence v1alpha1",
+  "type": "object",
+  "required": ["schema", "provider", "origin", "collection_time", "analysis_time", "capabilities", "components", "findings"],
+  "properties": {
+    "schema": {"const": "windows-evidence/v1alpha1"},
+    "provider": {"type": "object", "required": ["id", "version"], "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9.-]{1,63}$"}, "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]{0,31}$"}}, "additionalProperties": false},
+    "origin": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["windows_host_export", "preserved_archive"]}, "label": {"type": "string", "maxLength": 256}, "archive_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}, "additionalProperties": false},
+    "collection_time": {"$ref": "#/$defs/timeClaim"},
+    "analysis_time": {"$ref": "#/$defs/timeClaim"},
+    "capabilities": {"type": "array", "maxItems": 256, "items": {"type": "object", "required": ["id", "label", "outcome", "coverage", "source_references"], "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,63}$"}, "label": {"type": "string", "minLength": 1, "maxLength": 256}, "outcome": {"enum": ["complete", "partial", "access_denied", "unavailable", "disabled", "blocked", "unknown"]}, "reason_code": {"enum": ["access_denied", "audit_channel_unavailable", "source_unavailable", "feature_disabled", "check_blocked", "ambiguous_status_label", "incomplete_coverage"]}, "coverage": {"$ref": "#/$defs/coverage"}, "source_references": {"$ref": "#/$defs/references"}}, "additionalProperties": false}},
+    "components": {"type": "array", "maxItems": 10000, "items": {"type": "object", "required": ["id", "label", "capability_id", "source_references"], "properties": {"id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"}, "label": {"type": "string", "minLength": 1, "maxLength": 256}, "capability_id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,63}$"}, "source_references": {"$ref": "#/$defs/references"}}, "additionalProperties": false}},
+    "findings": {"type": "array", "maxItems": 100000, "items": {"type": "object", "required": ["capability_id", "kind", "label", "source_references"], "properties": {"capability_id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,63}$"}, "component_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"}, "kind": {"enum": ["indicator_match", "behavioral_lead", "configuration_observation", "event_observation"]}, "label": {"type": "string", "minLength": 1, "maxLength": 512}, "event_time_utc": {"type": ["string", "null"], "format": "date-time"}, "event_id": {"type": ["string", "null"], "maxLength": 128}, "record_id": {"type": ["string", "null"], "maxLength": 128}, "source_references": {"$ref": "#/$defs/references"}}, "additionalProperties": false}},
+    "private_notes": {"type": "string", "maxLength": 4096}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "timeClaim": {"oneOf": [{"type": "object", "required": ["status", "time_utc"], "properties": {"status": {"const": "known"}, "time_utc": {"type": "string", "format": "date-time"}}, "additionalProperties": false}, {"type": "object", "required": ["status"], "properties": {"status": {"const": "unknown"}}, "additionalProperties": false}]},
+    "coverage": {"type": "object", "required": ["unit", "expected", "observed"], "properties": {"unit": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,31}$"}, "expected": {"type": "integer", "minimum": 0}, "observed": {"type": "integer", "minimum": 0}}, "additionalProperties": false},
+    "references": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"type": "string", "pattern": "^/(?:[^~]|~[01])*(?:/(?:[^~]|~[01])*)*$"}}
+  }
+}
