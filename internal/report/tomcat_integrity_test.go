@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"os"
@@ -231,8 +232,8 @@ func TestTomcatSupplementalCases(t *testing.T) {
 			}
 			r, err := Import(path)
 			if tc.ExpectedImport == "reject" {
-				if err == nil {
-					t.Fatal("invalid input accepted")
+				if !errors.Is(err, errTomcatIntegrity) {
+					t.Fatal("invalid input did not fail Tomcat evidence validation")
 				}
 				return
 			}

@@ -34,7 +34,7 @@ type buildInfo struct {
 var targets = []target{{"windows", "amd64"}, {"windows", "arm64"}, {"linux", "amd64"}, {"linux", "arm64"}, {"darwin", "amd64"}, {"darwin", "arm64"}}
 var included = []string{"README.md", "CHANGELOG.md", "SECURITY.md", "ROADMAP.md", "go.mod", "go.sum", "docs", "packs",
 	"reference/README.md", "reference/iis/full.json", "reference/iis/archives.json", "reference/evidence/windows-assessment-v1alpha1.json",
-	"reference/replay/iis.log", "reference/replay/nginx.jsonl", "reference/tomcat/response-integrity.json", "tools/windows/Export-CaseLanternEvidence.ps1"}
+	"reference/replay/iis.log", "reference/replay/nginx.jsonl", "reference/replay/nginx.expected.json", "reference/tomcat/response-integrity.json", "tools/windows/Export-CaseLanternEvidence.ps1"}
 
 func main() { os.Exit(run()) }
 func run() int {
