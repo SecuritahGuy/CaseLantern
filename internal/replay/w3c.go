@@ -93,6 +93,9 @@ type Result struct {
 }
 
 func Process(path string, pack advisory.Pack, start, end time.Time, capRecords int) (Result, error) {
+	if !advisory.SupportedProvider(pack.Definition.Source, pack.Definition.Review) {
+		return Result{}, ErrLog
+	}
 	switch pack.Definition.Source {
 	case "iis.w3c":
 		return processW3C(path, pack, start, end, capRecords)
@@ -390,12 +393,11 @@ func BuildReport(result Result, pack advisory.Pack, start, end, analyzed time.Ti
 	sourceName := "iis_w3c"
 	sourceKind := "w3c_replay"
 	findingFamily := "iis_w3c"
-	review := ""
+	review := pack.Definition.Review
 	if result.Format == "nginx.jsonl" {
 		sourceName = "nginx_jsonl"
 		sourceKind = "nginx_jsonl_replay"
 		findingFamily = "nginx_jsonl"
-		review = pack.Definition.Review
 	}
 	coverage := "read_as_reported"
 	reasons := []string{}
@@ -443,8 +445,15 @@ func BuildReport(result Result, pack advisory.Pack, start, end, analyzed time.Ti
 	}
 	sources := []report.CoverageSource{{Source: sourceName, Status: coverage, ReasonCodes: reasons, Counts: sourceCounts}}
 	metrics := []report.CoverageMetric{{Source: sourceName, Field: "client_ip", Numerator: result.IPPresent, Denominator: result.InWindow, Ratio: ratio(result.IPPresent, result.InWindow)}, {Source: sourceName, Field: "user_agent", Numerator: result.UAPresent, Denominator: result.InWindow, Ratio: ratio(result.UAPresent, result.InWindow)}}
+	checkCoverage := make([]report.ReplayCheckCoverage, 0, len(pack.Definition.Checks))
 	for _, check := range pack.Definition.Checks {
+		assessable := result.UAPresent
+		if check.Field == "client.ip" {
+			assessable = result.IPPresent
+		}
 		hits := result.CheckHits[check.ID]
+		metrics = append(metrics, report.CoverageMetric{Source: sourceName, Field: "assessable_" + check.ID, Numerator: assessable, Denominator: result.InWindow, Ratio: ratio(assessable, result.InWindow)})
+		checkCoverage = append(checkCoverage, report.ReplayCheckCoverage{ID: check.ID, Field: check.Field, InWindow: result.InWindow, Assessable: assessable, Unavailable: result.InWindow - assessable, Hits: hits, Ratio: ratio(assessable, result.InWindow)})
 		metrics = append(metrics, report.CoverageMetric{Source: sourceName, Field: "check_" + check.ID, Numerator: hits, Denominator: result.InWindow, Ratio: ratio(hits, result.InWindow)})
 	}
 	counters := map[string]int{"in_window_rows": result.InWindow, "outside_window_rows": result.Outside, "malformed_rows": result.Malformed, "invalid_layout_rows": result.InvalidLayout, "invalid_timestamps": result.InvalidTime, "ip_present": result.IPPresent, "user_agent_present": result.UAPresent}
@@ -454,7 +463,7 @@ func BuildReport(result Result, pack advisory.Pack, start, end, analyzed time.Ti
 	for key, value := range result.Counters {
 		counters[key] = value
 	}
-	return report.Report{Schema: "advisory-replay-report/v1alpha1", EngineVersion: appversion.Current, SourceKind: sourceKind, InputSHA256: result.Digest, Coverage: coverage, Incident: incident, UniqueRecords: result.TotalMatches, Findings: findingList, Sources: sources, Metrics: metrics, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Replay: &report.ReplayMetadata{InputFormat: result.Format, Review: review, PackID: pack.Definition.ID, PackVersion: pack.Definition.Version, PackSHA256: pack.SHA256, InputSHA256: result.Digest, StartUTC: start.UTC().Format(time.RFC3339Nano), EndUTC: end.UTC().Format(time.RFC3339Nano), AnalysisTimeUTC: analyzed.UTC().Format(time.RFC3339Nano), OriginalCollectionTime: "unknown", TotalMatchRecords: result.TotalMatches, RetainedMatchRecords: len(result.Records), OmittedMatchRecords: result.TotalMatches - len(result.Records), TotalCheckHits: result.TotalHits, RetainedCheckHits: retainedHits(result.Records), Counters: counters}}
+	return report.Report{Schema: "advisory-replay-report/v1alpha1", EngineVersion: appversion.Current, SourceKind: sourceKind, InputSHA256: result.Digest, Coverage: coverage, Incident: incident, UniqueRecords: result.TotalMatches, Findings: findingList, Sources: sources, Metrics: metrics, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown", Replay: &report.ReplayMetadata{InputFormat: result.Format, Review: review, Checks: checkCoverage, PackID: pack.Definition.ID, PackVersion: pack.Definition.Version, PackSHA256: pack.SHA256, InputSHA256: result.Digest, StartUTC: start.UTC().Format(time.RFC3339Nano), EndUTC: end.UTC().Format(time.RFC3339Nano), AnalysisTimeUTC: analyzed.UTC().Format(time.RFC3339Nano), OriginalCollectionTime: "unknown", TotalMatchRecords: result.TotalMatches, RetainedMatchRecords: len(result.Records), OmittedMatchRecords: result.TotalMatches - len(result.Records), TotalCheckHits: result.TotalHits, RetainedCheckHits: retainedHits(result.Records), Counters: counters}}
 }
 func retainedHits(records []Record) int {
 	n := 0
