@@ -1,2 +1,1 @@
-reference/iis/*.json -text
-reference/replay/* -text
+reference/** -text
