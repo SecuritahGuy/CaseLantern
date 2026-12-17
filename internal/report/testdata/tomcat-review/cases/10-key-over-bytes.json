@@ -1,0 +1,17 @@
+{
+  "schema": "tomcat-response-integrity/v1alpha1",
+  "issued": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "expected": "MARKER_ALPHA"
+    }
+  ],
+  "received": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "observed": "MARKER_ALPHA"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "tomcat-response-integrity/v1alpha1",
+  "issued": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "one",
+      "expected": "MARKER_ALPHA"
+    },
+    {
+      "run": "TEST_RUN",
+      "attempt": "two",
+      "expected": "MARKER_ALPHA"
+    }
+  ],
+  "received": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "one",
+      "observed": "MARKER_ALPHA"
+    },
+    {
+      "run": "TEST_RUN",
+      "attempt": "one",
+      "observed": "MARKER_BETA"
+    },
+    {
+      "run": "TEST_RUN",
+      "attempt": "two",
+      "observed": "MARKER_ALPHA"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "tomcat-response-integrity/v1alpha1",
+  "issued": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "one",
+      "expected": "MARKER_ALPHA",
+      "unrecognized": "PRIVATE_FIXTURE_MARKER"
+    }
+  ],
+  "received": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "one",
+      "observed": "MARKER_ALPHA"
+    }
+  ]
+}

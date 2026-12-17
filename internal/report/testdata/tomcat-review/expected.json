@@ -1,0 +1,224 @@
+[
+  {
+    "file": "cases/01-separate-records.json",
+    "sha256": "7b15b9b7ea83251f12688d9d290edc7a12e2a931aa1ae912b5f64bcdcc45b560",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 1,
+    "equal_pairs": 0,
+    "mismatched_pairs": 1,
+    "unassessable_issued_rows": 1,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "review_required",
+    "coverage": "partial",
+    "mismatch_pointers": [
+      [
+        "/issued/1",
+        "/received/0"
+      ]
+    ],
+    "context_pointers": [
+      "/issued/0"
+    ]
+  },
+  {
+    "file": "cases/02-same-record.json",
+    "sha256": "616a9f09d42e3bfa4de5a29e6c488b0f9db358bfd8309fa1b94b36531eb9f7bf",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 1,
+    "equal_pairs": 0,
+    "mismatched_pairs": 1,
+    "unassessable_issued_rows": 0,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "review_required",
+    "coverage": "read_as_reported",
+    "mismatch_pointers": [
+      [
+        "/issued/0",
+        "/received/0"
+      ]
+    ],
+    "context_pointers": [
+      "/issued/0"
+    ]
+  },
+  {
+    "file": "cases/03-context-alone.json",
+    "sha256": "7b89e633de7fedfb8323363dd98a5a9e96bcaeba69ec514f2015f008febc2be1",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 1,
+    "equal_pairs": 1,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 0,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "undetermined",
+    "coverage": "read_as_reported",
+    "mismatch_pointers": [],
+    "context_pointers": [
+      "/issued/0"
+    ]
+  },
+  {
+    "file": "cases/04-cross-run.json",
+    "sha256": "ea0c5b0b8af5ea7c8e357365d87a7cddbcf2b094f74ee965e3d73e6f8d5710b9",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 2,
+    "equal_pairs": 2,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 0,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "undetermined",
+    "coverage": "read_as_reported",
+    "mismatch_pointers": [],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/05-duplicate-received.json",
+    "sha256": "fc989a6467d93eb98ad8121507d1d6dd1bb0e46b11f1450c04ec86c97793d824",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 1,
+    "equal_pairs": 1,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 1,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "undetermined",
+    "coverage": "partial",
+    "mismatch_pointers": [],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/06-duplicate-issued.json",
+    "sha256": "fb461cb1a2a9fed155b1a44cbdc6f6756d78730057292658bf308596dbf6521c",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 0,
+    "equal_pairs": 0,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 2,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "undetermined",
+    "coverage": "unavailable",
+    "mismatch_pointers": [],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/07-no-usable-pair.json",
+    "sha256": "28e646a1a30264edfc98398286dd75ee6b41b05d7c3cdfa3e37388ef043de402",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 0,
+    "equal_pairs": 0,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 3,
+    "orphan_received_rows": 1,
+    "invalid_received_keys": 1,
+    "incident": "undetermined",
+    "coverage": "unavailable",
+    "mismatch_pointers": [],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/08-exact-keys.json",
+    "sha256": "df075601fab0920efecfdfc6b78787cd6c496805c516f427fefe95b955894e41",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 1,
+    "equal_pairs": 0,
+    "mismatched_pairs": 1,
+    "unassessable_issued_rows": 2,
+    "orphan_received_rows": 2,
+    "invalid_received_keys": 0,
+    "incident": "review_required",
+    "coverage": "partial",
+    "mismatch_pointers": [
+      [
+        "/issued/2",
+        "/received/2"
+      ]
+    ],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/09-utf8-boundary.json",
+    "sha256": "b3874381a7c9eb88e7bf9dd724d471416b84c46c2746397eb2ee21fee2aac25a",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 1,
+    "equal_pairs": 1,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 0,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "undetermined",
+    "coverage": "read_as_reported",
+    "mismatch_pointers": [],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/10-key-over-bytes.json",
+    "sha256": "ea9aa84b633c272e038bf99ab3ca931654315a2276370fab4fa7b33187fbe627",
+    "schema_valid": true,
+    "expected_import": "reject"
+  },
+  {
+    "file": "cases/11-marker-over-bytes.json",
+    "sha256": "b2da82483201d5d004c95ce9400988d8bfb594ec7c48d3c2d36e22f38616b4ac",
+    "schema_valid": true,
+    "expected_import": "reject"
+  },
+  {
+    "file": "cases/12-unrecognized-field.json",
+    "sha256": "060bc79378f153601b57f9fef2dab721fb316300fa96edf3033e51a86cef85ca",
+    "schema_valid": false,
+    "expected_import": "reject"
+  },
+  {
+    "file": "cases/13-empty.json",
+    "sha256": "800c6293ccf6e4ca57a7fb21397102c90d4b7a4ad8d16b80ae80bfc1afd9025a",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 0,
+    "equal_pairs": 0,
+    "mismatched_pairs": 0,
+    "unassessable_issued_rows": 0,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "undetermined",
+    "coverage": "unavailable",
+    "mismatch_pointers": [],
+    "context_pointers": []
+  },
+  {
+    "file": "cases/14-out-of-order.json",
+    "sha256": "1895e08dd52220e39a2adca5464e7efc2aa6b9c9d77f5a7b6a7cfb6cbe7cb65c",
+    "schema_valid": true,
+    "expected_import": "accept",
+    "assessable_pairs": 3,
+    "equal_pairs": 2,
+    "mismatched_pairs": 1,
+    "unassessable_issued_rows": 0,
+    "orphan_received_rows": 0,
+    "invalid_received_keys": 0,
+    "incident": "review_required",
+    "coverage": "read_as_reported",
+    "mismatch_pointers": [
+      [
+        "/issued/1",
+        "/received/2"
+      ]
+    ],
+    "context_pointers": [
+      "/issued/1"
+    ]
+  }
+]

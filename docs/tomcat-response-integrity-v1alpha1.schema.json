@@ -9,8 +9,8 @@
     "received": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/received"}}
   },
   "$defs": {
-    "key": {"type": ["string", "null"], "maxLength": 128},
-    "marker": {"type": ["string", "null"], "maxLength": 512},
+    "key": {"type": ["string", "null"], "maxLength": 128, "description": "Importer additionally limits UTF-8 encoding to 128 bytes."},
+    "marker": {"type": ["string", "null"], "maxLength": 512, "description": "Importer additionally limits UTF-8 encoding to 512 bytes."},
     "issued": {
       "type": "object",
       "additionalProperties": false,
@@ -21,7 +21,7 @@
         "backend": {"enum": ["", "unknown", "http1", "h2", "h2c", null]},
         "async_at_close": {"type": ["boolean", "null"]},
         "status": {"type": ["integer", "null"], "minimum": 100, "maximum": 599},
-        "edge": {"type": ["string", "null"], "maxLength": 32}
+        "edge": {"type": ["string", "null"], "maxLength": 32, "description": "Importer additionally limits UTF-8 encoding to 32 bytes."}
       }
     },
     "received": {

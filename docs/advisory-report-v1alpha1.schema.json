@@ -21,7 +21,7 @@
     "metrics": {"type": "array", "items": {"type": "object", "required": ["source", "field", "numerator", "denominator", "ratio"], "properties": {"source": {"type": "string"}, "scope": {"type": "string"}, "field": {"type": "string"}, "numerator": {"type": "integer", "minimum": 0}, "denominator": {"type": "integer", "minimum": 0}, "ratio": {"type": "string"}}, "additionalProperties": false}},
     "catalog": {"type": "object", "additionalProperties": {"type": "string"}},
     "applicability": {"type": "string"}, "applicability_claims": {"$ref": "#/$defs/statusClaims"},
-    "limitations": {"type": "array", "items": {"enum": ["historical_retention_unknown", "saved_evidence_is_provider_reported", "record_identity_incomplete"]}},
+    "limitations": {"type": "array", "items": {"enum": ["historical_retention_unknown", "saved_evidence_is_provider_reported", "record_identity_incomplete", "prior_findings_not_supplied", "producer_independence_runtime_and_cause_unverified"]}},
     "change": {"type": "string"}, "change_claims": {"$ref": "#/$defs/statusClaims"},
     "restart": {"type": "string"}, "restart_claims": {"$ref": "#/$defs/statusClaims"}, "verification": {"type": "string"},
     "dispositions": {"type": "array", "items": {"type": "object", "required": ["advisory", "status", "restart", "reference"], "properties": {"advisory": {"type": "string"}, "status": {"type": "string"}, "baseline_statuses": {"type": "array", "items": {"type": "string"}}, "restart": {"type": "string"}, "reference": {"$ref":"#/$defs/reference"}}, "additionalProperties": false}},

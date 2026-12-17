@@ -1,0 +1,26 @@
+{
+  "schema": "tomcat-response-integrity/v1alpha1",
+  "issued": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "one",
+      "expected": "MARKER_ALPHA",
+      "backend": "h2",
+      "async_at_close": true
+    },
+    {
+      "run": "TEST_RUN",
+      "attempt": "two",
+      "expected": "MARKER_ALPHA",
+      "backend": "http1",
+      "edge": "h2"
+    }
+  ],
+  "received": [
+    {
+      "run": "TEST_RUN",
+      "attempt": "two",
+      "observed": "MARKER_BETA"
+    }
+  ]
+}

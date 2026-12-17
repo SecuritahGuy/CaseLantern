@@ -100,58 +100,110 @@ func importTomcatIntegrity(original, raw []byte) (Report, error) {
 		InputSHA256: sha256Hex(original), Incident: "undetermined",
 		Findings: []Finding{}, Catalog: map[string]string{"advisory_id": "CVE-2026-136989"},
 		Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "unknown",
-		Limitations: []string{"historical_retention_unknown", "saved_evidence_is_provider_reported"},
+		Limitations: []string{"historical_retention_unknown", "saved_evidence_is_provider_reported", "producer_independence_runtime_and_cause_unverified"},
 	}
-	var equal, mismatches, unassessable, orphan, invalidReceivedKey, knownContext int
+	counts := map[string]int{
+		"issued_rows": len(doc.Issued), "received_rows": len(doc.Received),
+		"assessable_pairs": 0, "equal_pairs": 0, "mismatched_pairs": 0, "unassessable_issued_rows": 0,
+		"orphan_received_rows": 0, "invalid_received_keys": 0,
+		"issued_invalid_keys": 0, "issued_ambiguous_rows": 0, "issued_missing_counterpart": 0,
+		"issued_missing_expected_marker": 0, "issued_missing_observed_marker": 0,
+		"received_ambiguous_rows": 0, "received_missing_observed_marker": 0, "received_missing_expected_marker": 0,
+		"mismatches_with_lifecycle_context": 0, "mismatches_with_contrary_context": 0, "mismatches_with_unknown_context": 0,
+	}
+	var knownContext int
 	var context []Reference
 	for i, row := range doc.Issued {
-		ref := integrityReference("issued", i)
-		if row.Backend == "http1" || ((row.Backend == "h2" || row.Backend == "h2c") && row.AsyncAtClose != nil) {
+		class := row.lifecycleContext()
+		if class != "unknown_context" {
 			knownContext++
 		}
-		if (row.Backend == "h2" || row.Backend == "h2c") && row.AsyncAtClose != nil && *row.AsyncAtClose {
-			context = append(context, ref)
+		if class == "lifecycle_context" {
+			context = append(context, integrityReference("issued", i))
 		}
+
 		candidate := received[row.attemptKey]
-		if !row.usable() || issued[row.attemptKey].count != 1 || candidate.count != 1 ||
-			strings.TrimSpace(row.Expected) == "" || strings.TrimSpace(doc.Received[candidate.first].Observed) == "" {
-			unassessable++
+		reason := ""
+		switch {
+		case !row.usable():
+			reason = "issued_invalid_keys"
+		case issued[row.attemptKey].count > 1 || candidate.count > 1:
+			reason = "issued_ambiguous_rows"
+		case candidate.count == 0:
+			reason = "issued_missing_counterpart"
+		case strings.TrimSpace(row.Expected) == "":
+			reason = "issued_missing_expected_marker"
+		case strings.TrimSpace(doc.Received[candidate.first].Observed) == "":
+			reason = "issued_missing_observed_marker"
+		}
+		if reason != "" {
+			counts[reason]++
+			counts["unassessable_issued_rows"]++
 			continue
 		}
+		counts["assessable_pairs"]++
 		if row.Expected == doc.Received[candidate.first].Observed {
-			equal++
+			counts["equal_pairs"]++
 			continue
 		}
-		mismatches++
+		counts["mismatched_pairs"]++
+		counts["mismatches_with_"+class]++
 		r.Findings = append(r.Findings, Finding{
-			ID: fmt.Sprintf("finding-%06d", mismatches), Family: "tomcat_response_integrity",
-			Kind: "behavioral_lead", Classifications: []string{"response_marker_mismatch"},
+			ID: fmt.Sprintf("finding-%06d", counts["mismatched_pairs"]), Family: "tomcat_response_integrity",
+			Kind: "behavioral_lead", Classifications: []string{"response_marker_mismatch", "same_record_" + class},
 			Label: "Expected and received response markers differ", IdentityStrength: "weak",
-			References: []Reference{ref, integrityReference("received", candidate.first)},
+			References: []Reference{integrityReference("issued", i), integrityReference("received", candidate.first)},
 		})
 	}
 	for _, row := range doc.Received {
-		if !row.usable() {
-			invalidReceivedKey++
-		} else if issued[row.attemptKey].count == 0 {
-			orphan++
+		candidate := issued[row.attemptKey]
+		switch {
+		case !row.usable():
+			counts["invalid_received_keys"]++
+		case candidate.count == 0:
+			counts["orphan_received_rows"]++
+		case candidate.count > 1 || received[row.attemptKey].count > 1:
+			counts["received_ambiguous_rows"]++
+		case strings.TrimSpace(row.Observed) == "":
+			counts["received_missing_observed_marker"]++
+		case strings.TrimSpace(doc.Issued[candidate.first].Expected) == "":
+			counts["received_missing_expected_marker"]++
 		}
 	}
-	if mismatches > 0 {
+	if counts["mismatched_pairs"] > 0 {
 		r.Incident = "review_required"
 	}
-	r.UniqueRecords = mismatches
-	r.Coverage = integrityCoverage(equal+mismatches, unassessable+orphan+invalidReceivedKey)
+	r.UniqueRecords = counts["mismatched_pairs"]
+	r.Coverage = integrityCoverage(counts["assessable_pairs"], counts["unassessable_issued_rows"]+counts["orphan_received_rows"]+counts["invalid_received_keys"])
 	r.Sources = []CoverageSource{
-		{Source: "response_integrity", Label: "Issued and received response evidence", Status: r.Coverage,
-			Counts: map[string]int{"issued_rows": len(doc.Issued), "received_rows": len(doc.Received),
-				"assessable_pairs": equal + mismatches, "equal_pairs": equal, "mismatched_pairs": mismatches,
-				"unassessable_issued_rows": unassessable, "orphan_received_rows": orphan, "invalid_received_keys": invalidReceivedKey}},
+		{Source: "response_integrity", Label: "Issued and received response evidence", Status: r.Coverage, Counts: counts},
 		{Source: "lifecycle_context", Label: "Reported backend lifecycle context", Status: integrityCoverage(knownContext, len(doc.Issued)-knownContext),
 			Counts:     map[string]int{"context_rows": len(context), "known_context_rows": knownContext, "unknown_context_rows": len(doc.Issued) - knownContext},
 			References: context},
 	}
 	return r, nil
+}
+
+// lifecycleContext evaluates the two conditions on this record only.
+func (r issuedResponse) lifecycleContext() string {
+	if r.Backend == "http1" || (r.AsyncAtClose != nil && !*r.AsyncAtClose) {
+		return "contrary_context"
+	}
+	if (r.Backend == "h2" || r.Backend == "h2c") && r.AsyncAtClose != nil && *r.AsyncAtClose {
+		return "lifecycle_context"
+	}
+	return "unknown_context"
+}
+
+func (r Report) TomcatPairing() map[string]int {
+	if r.SourceSchema == tomcatIntegritySchema {
+		for _, source := range r.Sources {
+			if source.Source == "response_integrity" {
+				return source.Counts
+			}
+		}
+	}
+	return nil
 }
 
 func integrityCoverage(observed, gaps int) string {

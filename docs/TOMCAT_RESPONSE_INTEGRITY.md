@@ -16,3 +16,8 @@ The example wraps the two synthetic JSONL files from the [advisory research kit]
 The sample yields **10 issued records, 9 received records, 5 assessable pairs, 3 equal pairs, 2 mismatch leads, 5 unassessable issued records, 1 unmatched received record, and 1 lifecycle context record**. With incomplete pairing, the report shows partial coverage. If there are no assessable pairs, it shows unavailable coverage. Applicability, installation, restart, and verification remain unknown. A response integrity lead needs independent investigation before attribution to this CVE.
 
 The proposal YAML remains a research artifact. Runtime inventory and vendor backport classification, route exposure, and independent verification of a deployed fix are separate evidence capabilities.
+
+
+Pairing reasons use a fixed order for issued rows: unusable key, duplicate key on either side, absent received counterpart, absent expected marker, then absent observed marker. Each issued row contributes to exactly one reason or to one assessable pair. Received rows are counted separately, with unusable keys first, keys absent from issued records as orphans, duplicate keys as ambiguous, then missing observed or expected markers. The respective reason counts and assessable pairs account for every row on each side.
+
+For every mismatch, the report classifies the same issued record as having both reported backend HTTP/2 and async activity at close, contrary context, or unknown context. An HTTP/1 backend or an explicit false async value is contrary; incomplete context is unknown. These observations do not establish causation. JSON Schema length constraints count Unicode characters, while the importer additionally enforces the documented UTF-8 byte limits for keys, markers, and edge.
