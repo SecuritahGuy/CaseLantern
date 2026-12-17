@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Clarified the intended content-driven advisory system and the current supported evidence capabilities.
+
 - Import saved IIS Sentinel assessments, Windows evidence, and Tomcat response integrity records into redacted JSON and HTML reports with source references, provenance, coverage gaps, and lossless event identifiers.
 - Validate offline advisory packs and replay IIS W3C and custom NGINX JSON Lines logs with bounded processing, typed matching, input digests, coverage, and retained-match counts.
 - Export narrow read-only Windows lab evidence with a separate PowerShell 5.1 collector. Unavailable checks remain visible.

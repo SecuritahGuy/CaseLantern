@@ -1,6 +1,8 @@
 # CaseLantern
 
-CaseLantern is an offline command-line tool for reviewing saved incident evidence. It imports IIS Sentinel assessments and Windows evidence, compares Tomcat response records, and checks saved IIS and custom NGINX JSON Lines logs against advisory packs. Reports show findings and gaps in the available evidence.
+CaseLantern is an offline incident-response tool being developed to evaluate many different advisories using versioned, data-driven definitions and reviewed evidence providers. The goal is to let analysts add advisory content in YAML and use a shared analysis and reporting system across products and evidence sources. Each new evidence format or capability still needs a reviewed provider mapping; a YAML definition cannot make an arbitrary vulnerability or evidence source supported on its own.
+
+Today, CaseLantern imports IIS Sentinel assessments and Windows evidence, compares Tomcat response records, and checks saved IIS and custom NGINX JSON Lines logs against advisory packs. Reports show findings and gaps in the available evidence. The current CLI reviews saved evidence and does not perform general-purpose live vulnerability scanning.
 
 Version 0.6.0 is in development and has not been released. Building from source requires Go 1.27 or later. The build may download Go dependencies; the resulting CLI runs offline. The example uses synthetic data and requires no Tomcat server.
 
