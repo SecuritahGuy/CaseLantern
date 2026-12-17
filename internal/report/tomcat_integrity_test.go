@@ -158,6 +158,7 @@ func TestTomcatSupplementalCases(t *testing.T) {
 		File             string
 		SHA256           string
 		ExpectedImport   string `json:"expected_import"`
+		SchemaValid      *bool  `json:"schema_valid"`
 		Assessable       int    `json:"assessable_pairs"`
 		Equal            int    `json:"equal_pairs"`
 		Mismatches       int    `json:"mismatched_pairs"`
@@ -177,12 +178,56 @@ func TestTomcatSupplementalCases(t *testing.T) {
 	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) != 14 {
 		t.Fatal("invalid supplemental expectations")
 	}
+	schemaBytes, err := os.ReadFile("../../docs/tomcat-response-integrity-v1alpha1.schema.json")
+	if err != nil {
+		t.Fatal("input schema unavailable")
+	}
+	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaBytes))
+	if err != nil {
+		t.Fatal("input schema invalid")
+	}
+	compiler := jsonschema.NewCompiler()
+	compiler.UseLoader(rejectRemoteReportSchema{})
+	const uri = "urn:caselantern:tomcat-supplemental"
+	if err = compiler.AddResource(uri, schemaDoc); err != nil {
+		t.Fatal("input schema resource invalid")
+	}
+	schema, err := compiler.Compile(uri)
+	if err != nil {
+		t.Fatal("input schema compilation failed")
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "cases", "*.json"))
+	if err != nil || len(files) != 14 {
+		t.Fatal("expected 14 fixture files")
+	}
+	seen := make(map[string]bool, 14)
+	for _, tc := range cases {
+		path := filepath.Join(dir, tc.File)
+		if tc.SchemaValid == nil || (tc.ExpectedImport != "accept" && tc.ExpectedImport != "reject") ||
+			filepath.Dir(tc.File) != "cases" || seen[path] {
+			t.Fatal("invalid or duplicate supplemental expectation")
+		}
+		seen[path] = true
+	}
+	for _, file := range files {
+		if !seen[file] {
+			t.Fatal("fixture missing from supplemental expectations")
+		}
+	}
 	for _, tc := range cases {
 		t.Run(filepath.Base(tc.File), func(t *testing.T) {
 			path := filepath.Join(dir, tc.File)
 			data, err := os.ReadFile(path)
 			if err != nil || sha256Hex(data) != tc.SHA256 {
 				t.Fatal("supplemental fixture differs from its pinned digest")
+			}
+			instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
+			if err != nil {
+				t.Fatal("fixture contains malformed JSON")
+			}
+			schemaErr := schema.Validate(instance)
+			if (schemaErr == nil) != *tc.SchemaValid {
+				t.Fatal("input schema validity differs from expectation")
 			}
 			r, err := Import(path)
 			if tc.ExpectedImport == "reject" {
