@@ -19,7 +19,14 @@ caselantern replay --pack packs/nginx-training/pack-v0.1.0.yaml \
   --input reference/replay/nginx.jsonl \
   --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z \
   --out ./nginx-report
+
+caselantern replay --pack packs/nginx-training/pack-v0.2.0.yaml \
+  --input reference/replay/nginx.jsonl \
+  --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z \
+  --out ./nginx-peer-update-report
 ```
+
+The two NGINX packs keep the same pack ID and checks, but have separate versions and digests. Version `0.1.0` looks for peer `192.0.2.44`; version `0.2.0` changes only that peer to `203.0.113.9`. The first pack finds one row with two checks. The second finds two rows with one check each. Both use the unchanged fixture and replay binary. The expected results and source digest are recorded in [`nginx.expected.json`](../reference/replay/nginx.expected.json).
 
 ## Custom NGINX JSON Lines format
 

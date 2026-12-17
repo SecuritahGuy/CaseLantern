@@ -1,0 +1,14 @@
+api: advisory/v1alpha1
+id: nginx-training
+version: "0.2.0"
+owner: response-team
+purpose: training
+source: nginx.jsonl
+checks:
+  - id: training-peer
+    field: client.ip
+    equals: "203.0.113.9"
+  - id: training-agent
+    field: user_agent
+    equals: "TrainingClient/1.0"
+review: linux.nginx.servicing

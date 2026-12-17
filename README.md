@@ -18,6 +18,7 @@ go build -trimpath -o caselantern ./cmd/caselantern
 ./caselantern validate --pack packs/iis-training/pack.yaml
 ./caselantern replay --pack packs/iis-training/pack.yaml --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out ./demo-replay
 ./caselantern replay --pack packs/nginx-training/pack-v0.1.0.yaml --input reference/replay/nginx.jsonl --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z --out ./demo-nginx
+./caselantern replay --pack packs/nginx-training/pack-v0.2.0.yaml --input reference/replay/nginx.jsonl --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z --out ./demo-nginx-peer-update
 ./caselantern import --input reference/iis/full.json --out ./demo-full
 ./caselantern import --input reference/iis/archives.json --out ./demo-archives
 ```
@@ -30,6 +31,7 @@ go build -trimpath -o caselantern.exe ./cmd/caselantern
 ./caselantern.exe validate --pack packs/iis-training/pack.yaml
 ./caselantern.exe replay --pack packs/iis-training/pack.yaml --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out .\demo-replay
 ./caselantern.exe replay --pack packs/nginx-training/pack-v0.1.0.yaml --input reference/replay/nginx.jsonl --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z --out .\demo-nginx
+./caselantern.exe replay --pack packs/nginx-training/pack-v0.2.0.yaml --input reference/replay/nginx.jsonl --start 2026-12-16T01:42:19Z --end 2026-12-16T03:00:00Z --out .\demo-nginx-peer-update
 ./caselantern.exe import --input reference/iis/full.json --out .\demo-full
 ./caselantern.exe import --input reference/iis/archives.json --out .\demo-archives
 ```

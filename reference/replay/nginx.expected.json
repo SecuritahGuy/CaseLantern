@@ -21,7 +21,39 @@
         {
           "line": 1,
           "time_utc": "2026-12-16T01:42:19Z",
-          "checks": ["training-peer", "training-agent"]
+          "checks": [
+            "training-peer",
+            "training-agent"
+          ]
+        }
+      ]
+    },
+    {
+      "pack": "pack-v0.2.0.yaml",
+      "pack_sha256": "4acc89c4b0afa353266d41698d8c07c97cf3af614d24f17ba5a9b6baa2b568eb",
+      "in_window": 2,
+      "outside": 0,
+      "malformed": 0,
+      "matches": 2,
+      "check_hits": 2,
+      "ip_present": 2,
+      "user_agent_present": 2,
+      "coverage": "read_as_reported",
+      "incident": "review_required",
+      "findings": [
+        {
+          "line": 1,
+          "time_utc": "2026-12-16T01:42:19Z",
+          "checks": [
+            "training-agent"
+          ]
+        },
+        {
+          "line": 2,
+          "time_utc": "2026-12-16T02:04:06Z",
+          "checks": [
+            "training-peer"
+          ]
         }
       ]
     }

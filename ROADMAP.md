@@ -88,6 +88,8 @@ review: windows.iis.servicing
 
 ## M3 · Prove reuse on a second workload
 
+**Implementation status · Complete locally:** custom NGINX JSON Lines replay uses the shared matcher and report path. Versioned NGINX definitions replay the same fixture with content-only indicator changes and no CLI rebuild. Native Windows and Linux runs remain pending; the local native pass is on macOS. The time-saving target remains unmeasured without a fair earlier-toolkit baseline.
+
 **Codex assignment** · Add a reader for the supplied NGINX JSON Lines layout. Keep one shared matcher and renderer. Add a third training case by changing only a definition, documentation and expected data.
 
 Map time_iso8601, remote_addr and http_user_agent into the same evidence model. Document that this is a custom NGINX format. Do not imply coverage of the default combined format.

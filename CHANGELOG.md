@@ -4,6 +4,7 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Added a second NGINX training definition (`0.2.0`) that changes only the peer indicator, plus expected output for the same input bytes. The existing `0.1.0` pack and JSONL fixture are unchanged; both definitions run with the same CLI binary.
 - Added the custom NGINX JSON Lines provider using the existing typed matcher, coverage model, replay report schema, and HTML renderer. Added duplicate-key/trailing-value/type handling, strict per-line recovery, JSON Lines privacy and coverage tests, a normalized expected-results manifest, and synthetic replay documentation.
 - Added version 0.3.0, validated provider/review pairings for IIS and NGINX, and a content-only test harness that enumerates versioned NGINX training packs without embedding advisory values in Go code.
 - Added a dependency-free synthetic replay measurement script for row count, input size, elapsed time, and peak child RSS on macOS/Linux.
