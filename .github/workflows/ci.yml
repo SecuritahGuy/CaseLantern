@@ -58,11 +58,11 @@ jobs:
         env:
           CASE_LANTERN_BIN: ${{ github.workspace }}\caselantern-smoke.exe
         run: |
-          Import-Module Pester
+          Import-Module Pester -MinimumVersion 5.0 -ErrorAction Stop
+          Write-Host "Pester $((Get-Module Pester).Version) on PowerShell $($PSVersionTable.PSVersion)"
           $result = Invoke-Pester -Script tools/windows/Export-CaseLanternEvidence.Tests.ps1 -PassThru
           if ($result.TotalCount -lt 9 -or $result.PassedCount -ne $result.TotalCount -or $result.FailedCount -gt 0) { throw "Expected at least nine passing collector tests. Pester ran $($result.TotalCount) and passed $($result.PassedCount)." }
   race:
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
