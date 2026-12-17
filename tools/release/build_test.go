@@ -45,6 +45,9 @@ func TestArchiveIsDeterministicAndContainsProvenance(t *testing.T) {
 		if f.Modified.Year() != 1980 {
 			t.Fatalf("non-fixed zip timestamp for %s", f.Name)
 		}
+		if f.Name == "caselantern" && f.Mode().Perm()&0111 == 0 {
+			t.Fatal("native binary lost executable permissions")
+		}
 	}
 	for _, name := range []string{"caselantern", "BUILD.json", "docs/guide.md", "packs/training/pack.yaml"} {
 		if !seen[name] {

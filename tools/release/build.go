@@ -197,7 +197,11 @@ func makeArchive(root, binary, binName string, info buildInfo) ([]byte, error) {
 	for _, name := range sortedKeys(files) {
 		h := &zip.FileHeader{Name: name, Method: zip.Deflate}
 		h.SetModTime(time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC))
-		h.SetMode(0644)
+		mode := os.FileMode(0644)
+		if name == binName {
+			mode = 0755
+		}
+		h.SetMode(mode)
 		w, e := zw.CreateHeader(h)
 		if e != nil {
 			return nil, e
