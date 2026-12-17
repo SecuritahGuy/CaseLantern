@@ -72,6 +72,6 @@ See the [JSON contract](docs/JSON_CONTRACT.md), [import schema](docs/advisory-re
 
 ## Development status
 
-The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. CI is configured for native tests and builds on Windows, Linux, and macOS, plus a separate cgo-enabled Linux race job. The workflow configuration is not itself a pass; the latest observed cross-platform pass remains commit `10354a6`, before the current local changes. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.
+The pinned upstream source review is documented, but no genuine export has been used for end-to-end compatibility certification. CI is configured for native tests and builds on Windows, Linux, and macOS, plus a separate cgo-enabled Linux race job. See the Actions results for the commit you plan to use. This repo has no published release. See [CHANGELOG.md](CHANGELOG.md) for progress.
 
 Local release preparation targets all six Windows, Linux, and macOS amd64/arm64 combinations with `go run ./tools/release --out NEW-DIRECTORY`. It refuses a dirty worktree and an existing destination, builds from the pinned Git tree, creates cgo-free deterministic ZIP archives with checksums and build provenance, and smoke-tests the native target. Archives are unsigned and are not public releases. See the [platform support evidence matrix](docs/PLATFORM_SUPPORT.md).
