@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -81,14 +82,10 @@ func TestVerifySignedBundle(t *testing.T) {
 func TestVerifyRejectsTamperStaleRevocationRevocationAndDowngrade(t *testing.T) {
 	t.Run("tampered", func(t *testing.T) {
 		b, p := validFixture(t)
-		f, err := os.OpenFile(b, os.O_RDWR, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _ = f.WriteAt([]byte("x"), 0)
-		_ = f.Close()
+		rewriteBundle(t, b, func(entries map[string][]byte) { entries["packs/training.yaml"] = []byte("altered advisory content\n") })
+		var err error
 		if _, err = Verify(b, p, testNow); err == nil {
-			t.Fatal("tampered archive accepted")
+			t.Fatal("altered member accepted")
 		}
 	})
 	for name, mutate := range map[string]func(*Manifest, *TrustPolicy){"expired": func(m *Manifest, _ *TrustPolicy) { m.ExpiresAt = "2026-12-15T00:00:00Z" }, "downgrade": func(m *Manifest, p *TrustPolicy) { p.MinimumVersions[m.ID] = "2.0.0" }, "revoked": func(_ *Manifest, p *TrustPolicy) {
@@ -108,6 +105,25 @@ func TestVerifyRejectsTamperStaleRevocationRevocationAndDowngrade(t *testing.T) 
 	}
 }
 
+func TestVerifyRejectsUnknownSignerAndUnlistedMember(t *testing.T) {
+	for name, edit := range map[string]func(map[string][]byte){"wrong-signer": func(entries map[string][]byte) {
+		var s Signature
+		if json.Unmarshal(entries["signature.json"], &s) != nil {
+			panic("fixture signature invalid")
+		}
+		s.KeyID = "unknown-key"
+		entries["signature.json"], _ = json.Marshal(s)
+	}, "unlisted-file": func(entries map[string][]byte) { entries["extra.txt"] = []byte("not in manifest") }} {
+		t.Run(name, func(t *testing.T) {
+			b, p := validFixture(t)
+			rewriteBundle(t, b, edit)
+			if _, err := Verify(b, p, testNow); err == nil {
+				t.Fatal("invalid bundle accepted")
+			}
+		})
+	}
+}
+
 func TestStrictJSONRejectsDuplicatesAndArchivePathEscape(t *testing.T) {
 	var m Manifest
 	if strictJSON([]byte(`{"api":"a","api":"b"}`), &m) == nil {
@@ -120,5 +136,48 @@ func TestStrictJSONRejectsDuplicatesAndArchivePathEscape(t *testing.T) {
 	b, trust := fixture(t, m, data, p)
 	if _, err := Verify(b, trust, testNow); err == nil {
 		t.Fatal("path escape accepted")
+	}
+}
+
+func rewriteBundle(t *testing.T, name string, edit func(map[string][]byte)) {
+	t.Helper()
+	zr, err := zip.OpenReader(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := map[string][]byte{}
+	for _, f := range zr.File {
+		r, e := f.Open()
+		if e != nil {
+			t.Fatal(e)
+		}
+		b, e := io.ReadAll(r)
+		_ = r.Close()
+		if e != nil {
+			t.Fatal(e)
+		}
+		entries[f.Name] = b
+	}
+	_ = zr.Close()
+	edit(entries)
+	f, err := os.Create(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	for n, b := range entries {
+		w, e := zw.Create(n)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = w.Write(b); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if err = zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.Close(); err != nil {
+		t.Fatal(err)
 	}
 }
