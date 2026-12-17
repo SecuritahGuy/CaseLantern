@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Fixed the Windows CI formatting check to normalize Go tool path separators before checking for unformatted files.
+
 - Corrected Windows evidence reports to retain check attribution, mark incomplete identity weak, reconcile duplicate records with indexed source identity, preserve conflicting claims, reject unsafe numeric identifiers and findings beyond observed record coverage. Updated schemas and interpretation guidance.
 
 - Added the offline `windows-evidence/v1alpha1` saved-assessment import path through the existing `import` command and shared report renderer. Added embedded strict schema validation, per-capability outcome and coverage reporting, origin/provider/time provenance, stable components, source references, lossless event ID strings, and a synthetic Windows-origin fixture. Bumped the CLI version to 0.4.0.

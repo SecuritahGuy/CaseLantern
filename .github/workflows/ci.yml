@@ -34,7 +34,7 @@ jobs:
       - name: Check formatting
         shell: bash
         run: |
-          unformatted="$(gofmt -l .)"
+          unformatted="$(gofmt -l . | sed 's#\\#/#g')"
           if [[ -n "$unformatted" ]]; then
             echo "$unformatted"
             exit 1
