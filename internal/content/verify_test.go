@@ -235,3 +235,18 @@ func TestRejectsInvalidVersionFloorsForAnyBundleID(t *testing.T) {
 		}
 	}
 }
+
+func TestManifestFileRequiresExplicitSize(t *testing.T) {
+	for _, tc := range []struct {
+		size string
+		ok   bool
+	}{
+		{"", false}, {`,"size":null`, false}, {`,"size":0`, true},
+	} {
+		var member File
+		err := strictJSON([]byte(`{"path":"empty.txt","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"`+tc.size+"}"), &member)
+		if (err == nil) != tc.ok {
+			t.Fatalf("size field %q: %v", tc.size, err)
+		}
+	}
+}

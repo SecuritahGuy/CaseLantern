@@ -43,6 +43,20 @@ type File struct {
 	SHA256 string `json:"sha256"`
 	Size   int64  `json:"size"`
 }
+
+func (f *File) UnmarshalJSON(raw []byte) error {
+	var wire struct {
+		Path   string `json:"path"`
+		SHA256 string `json:"sha256"`
+		Size   *int64 `json:"size"`
+	}
+	if err := strictJSON(raw, &wire); err != nil || wire.Size == nil {
+		return ErrInvalid
+	}
+	*f = File{Path: wire.Path, SHA256: wire.SHA256, Size: *wire.Size}
+	return nil
+}
+
 type Signature struct {
 	KeyID     string `json:"key_id"`
 	Signature string `json:"signature"`
