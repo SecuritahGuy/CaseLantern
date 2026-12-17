@@ -143,6 +143,8 @@ Map time_iso8601, remote_addr and http_user_agent into the same evidence model. 
 
 ## M6 · Add coverage and trustworthy releases
 
+**Implementation status · In progress locally:** offline Ed25519 ZIP-bundle verification uses an external operator trust policy, digest and membership checks, expiration, a revocation-freshness deadline, and per-content downgrade floors. Golden synthetic tests cover valid signatures, tampering, path escape, expiry, stale revocation policy, revoked signers, and downgrade rejection. No provider source has been selected because no specific user demand is recorded; source selection remains open. Content verification does not extract or authorize packs, and the release trust lifecycle remains an open review item.
+
 **Codex assignment** · Prioritize the next source from real user demand. Add one provider at a time with a documented field map, bounded parsing, privacy review and golden tests. Implement authenticated content distribution before accepting public packs.
 
 Suggested order is preserved HTTPERR, reviewed process-event exports, Linux journal exports and macOS exported events. Evaluate external Sigma or YARA backends only if they preserve field coverage and provenance. Test each supported rule mapping. Unsupported rules must be listed explicitly. Review third-party rule licenses separately.

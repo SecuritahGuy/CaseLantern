@@ -1,0 +1,124 @@
+package content
+
+import (
+	"archive/zip"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+var testNow = time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+
+func fixture(t *testing.T, manifest Manifest, data []byte, policy TrustPolicy) (string, string) {
+	t.Helper()
+	seed := make([]byte, ed25519.SeedSize)
+	for i := range seed {
+		seed[i] = byte(i + 1)
+	}
+	priv := ed25519.NewKeyFromSeed(seed)
+	pub := priv.Public().(ed25519.PublicKey)
+	manifestBytes, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sigBytes, _ := json.Marshal(Signature{KeyID: "training-key", Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(priv, manifestBytes))})
+	if len(policy.Keys) == 0 {
+		policy.Keys = []TrustedKey{{ID: "training-key", PublicKey: base64.StdEncoding.EncodeToString(pub)}}
+	}
+	policyBytes, _ := json.Marshal(policy)
+	dir := t.TempDir()
+	bundlePath := filepath.Join(dir, "bundle.zip")
+	file, err := os.Create(bundlePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(file)
+	for name, body := range map[string][]byte{"manifest.json": manifestBytes, "signature.json": sigBytes, manifest.Files[0].Path: data} {
+		w, e := zw.Create(name)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = w.Write(body); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if err = zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	trustPath := filepath.Join(dir, "trust.json")
+	if err = os.WriteFile(trustPath, policyBytes, 0600); err != nil {
+		t.Fatal(err)
+	}
+	return bundlePath, trustPath
+}
+func validFixture(t *testing.T) (string, string) {
+	t.Helper()
+	data := []byte("synthetic advisory pack\n")
+	sum := sha256.Sum256(data)
+	m := Manifest{API: "caselantern-content/v1alpha1", ID: "training-pack", Version: "1.2.0", Owner: "response-team", Upstream: []string{"https://example.invalid/source"}, ReviewedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2027-12-01T00:00:00Z", Compatibility: []string{"caselantern>=0.6.0"}, Files: []File{{Path: "packs/training.yaml", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data))}}}
+	p := TrustPolicy{RevocationCheckedAt: "2026-12-15T00:00:00Z", RevocationValidUntil: "2026-12-17T00:00:00Z", MinimumVersions: map[string]string{"training-pack": "1.0.0"}}
+	return fixture(t, m, data, p)
+}
+func TestVerifySignedBundle(t *testing.T) {
+	b, p := validFixture(t)
+	r, err := Verify(b, p, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Manifest.ID != "training-pack" || r.Files != 1 || r.KeyID != "training-key" {
+		t.Fatalf("unexpected result: %+v", r)
+	}
+}
+func TestVerifyRejectsTamperStaleRevocationRevocationAndDowngrade(t *testing.T) {
+	t.Run("tampered", func(t *testing.T) {
+		b, p := validFixture(t)
+		f, err := os.OpenFile(b, os.O_RDWR, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = f.WriteAt([]byte("x"), 0)
+		_ = f.Close()
+		if _, err = Verify(b, p, testNow); err == nil {
+			t.Fatal("tampered archive accepted")
+		}
+	})
+	for name, mutate := range map[string]func(*Manifest, *TrustPolicy){"expired": func(m *Manifest, _ *TrustPolicy) { m.ExpiresAt = "2026-12-15T00:00:00Z" }, "downgrade": func(m *Manifest, p *TrustPolicy) { p.MinimumVersions[m.ID] = "2.0.0" }, "revoked": func(_ *Manifest, p *TrustPolicy) {
+		p.Keys = []TrustedKey{{ID: "training-key", PublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", Revoked: true}}
+	}, "stale-policy": func(_ *Manifest, p *TrustPolicy) { p.RevocationValidUntil = "2026-12-16T11:59:59Z" }} {
+		t.Run(name, func(t *testing.T) {
+			data := []byte("synthetic advisory pack\n")
+			sum := sha256.Sum256(data)
+			m := Manifest{API: "caselantern-content/v1alpha1", ID: "training-pack", Version: "1.2.0", Owner: "team", Upstream: []string{"source"}, ReviewedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2027-12-01T00:00:00Z", Compatibility: []string{"caselantern>=0.6.0"}, Files: []File{{Path: "packs/training.yaml", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data))}}}
+			p := TrustPolicy{RevocationCheckedAt: "2026-12-15T00:00:00Z", RevocationValidUntil: "2026-12-17T00:00:00Z", MinimumVersions: map[string]string{"training-pack": "1.0.0"}}
+			mutate(&m, &p)
+			b, trust := fixture(t, m, data, p)
+			if _, err := Verify(b, trust, testNow); err == nil {
+				t.Fatal("invalid bundle accepted")
+			}
+		})
+	}
+}
+
+func TestStrictJSONRejectsDuplicatesAndArchivePathEscape(t *testing.T) {
+	var m Manifest
+	if strictJSON([]byte(`{"api":"a","api":"b"}`), &m) == nil {
+		t.Fatal("duplicate key accepted")
+	}
+	data := []byte("synthetic advisory pack\n")
+	sum := sha256.Sum256(data)
+	m = Manifest{API: "caselantern-content/v1alpha1", ID: "training-pack", Version: "1.2.0", Owner: "team", Upstream: []string{"source"}, ReviewedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2027-12-01T00:00:00Z", Compatibility: []string{"caselantern"}, Files: []File{{Path: "../escape.yaml", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data))}}}
+	p := TrustPolicy{RevocationCheckedAt: "2026-12-15T00:00:00Z", RevocationValidUntil: "2026-12-17T00:00:00Z"}
+	b, trust := fixture(t, m, data, p)
+	if _, err := Verify(b, trust, testNow); err == nil {
+		t.Fatal("path escape accepted")
+	}
+}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/SecuritahGuy/caselantern/internal/advisory"
 	"github.com/SecuritahGuy/caselantern/internal/change"
+	"github.com/SecuritahGuy/caselantern/internal/content"
 	"github.com/SecuritahGuy/caselantern/internal/replay"
 	"github.com/SecuritahGuy/caselantern/internal/report"
 	appversion "github.com/SecuritahGuy/caselantern/internal/version"
@@ -22,7 +23,7 @@ var version = appversion.Current
 func main() { os.Exit(run(os.Args[1:])) }
 func run(args []string) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE | replay --pack FILE --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR\n", version)
+		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE | replay --pack FILE --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
 		return 0
 	}
 	switch args[0] {
@@ -41,10 +42,43 @@ func run(args []string) int {
 		return runReceipt(args[1:])
 	case "verify":
 		return runVerify(args[1:])
+	case "content":
+		if len(args) < 2 || args[1] != "verify" {
+			fmt.Fprintln(os.Stderr, "usage: content verify --bundle FILE --trust FILE [--now RFC3339]")
+			return 2
+		}
+		return runContentVerify(args[2:])
 	default:
 		fmt.Fprintln(os.Stderr, "usage: caselantern version | validate | replay | import | plan | receipt | verify")
 		return 2
 	}
+}
+
+func runContentVerify(args []string) int {
+	f := flag.NewFlagSet("content verify", flag.ContinueOnError)
+	f.SetOutput(os.Stderr)
+	bundle := f.String("bundle", "", "signed content zip bundle")
+	trust := f.String("trust", "", "operator-controlled offline trust policy JSON")
+	nowText := f.String("now", "", "explicit RFC3339 verification clock (defaults to current UTC)")
+	if f.Parse(args) != nil || *bundle == "" || *trust == "" || f.NArg() != 0 {
+		return 2
+	}
+	now := time.Now().UTC()
+	if *nowText != "" {
+		parsed, err := time.Parse(time.RFC3339, *nowText)
+		if err != nil || !hasZone(*nowText) {
+			fmt.Fprintln(os.Stderr, "invalid_content_time")
+			return 2
+		}
+		now = parsed.UTC()
+	}
+	r, err := content.Verify(*bundle, *trust, now)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "content_bundle_rejected")
+		return 2
+	}
+	fmt.Printf("Verified signed content %s@%s with key %s; files %d; manifest sha256 %s\n", r.Manifest.ID, r.Manifest.Version, r.KeyID, r.Files, r.ManifestSHA256)
+	return 0
 }
 
 func runPlan(args []string) int {

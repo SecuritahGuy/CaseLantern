@@ -4,6 +4,8 @@ Notable changes to CaseLantern are recorded here. This project has not published
 
 ## Unreleased
 
+- Started M6 with offline Ed25519 verification for signed content ZIP bundles, external operator trust policies, expiration and revocation-freshness checks, downgrade floors, strict bounded archive membership and digest validation. No keys are bundled and no extraction or remediation occurs. Provider expansion remains unprioritized pending a concrete user-demand signal.
+
 - Added local `plan`, `receipt`, and `verify` workflows with strict bounded JSON contracts, freshness and identity gates, external claim provenance, item-level outcomes, restart-aware verification, and shared report rendering. No apply operation is provided. Bumped the CLI to 0.5.0.
 
 - Added a separately invoked, Windows PowerShell 5.1 read-only collector for IIS service state and audit-channel availability, plus mocked Pester tests that verify synthetic exports through the Go importer.
