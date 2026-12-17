@@ -7,6 +7,7 @@ Notable changes to CaseLantern are recorded here. This project has not published
 - Added local release preparation for six OS/architecture targets with clean-tree provenance, cgo-free builds, deterministic ZIP packaging, per-archive SHA-256 sums, and a native executable smoke check. The archives are unsigned; no release was published.
 
 - Started M6 with offline Ed25519 verification for signed content ZIP bundles, external operator trust policies, expiration and revocation-freshness checks, downgrade floors, strict bounded archive membership and digest validation. No keys are bundled and no extraction or remediation occurs. Provider expansion remains unprioritized pending a concrete user-demand signal.
+- Bumped the unreleased development CLI version to 0.6.0 as M6 work began; no 0.6.0 release has been published.
 
 - Added local `plan`, `receipt`, and `verify` workflows with strict bounded JSON contracts, freshness and identity gates, external claim provenance, item-level outcomes, restart-aware verification, and shared report rendering. No apply operation is provided. Bumped the CLI to 0.5.0.
 

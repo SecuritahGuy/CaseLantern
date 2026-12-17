@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SecuritahGuy/caselantern/internal/change"
+	appversion "github.com/SecuritahGuy/caselantern/internal/version"
 	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -19,7 +20,7 @@ func TestChangeWorkflowReportMatchesPublishedSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := Report{Schema: "advisory-report/v1alpha1", EngineVersion: "0.5.0", SourceKind: "change_verification", SourceSchema: "verification-observation/v1alpha1", InputSHA256: strings.Repeat("d", 64), Coverage: "unavailable", Incident: "review_required", UniqueRecords: 1, Findings: []Finding{{ID: "finding-000001", Family: "iis", Kind: "behavioral_lead", Classifications: []string{"behavioral_lead"}, IdentityStrength: "weak", References: []Reference{{Pointer: "/findings/0", Alias: "ref-1"}}}}, Sources: []CoverageSource{{Source: "change_management", Status: "read_as_reported", Counts: map[string]int{"items": 1}}}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "verified", ChangePlan: &p, ChangeReceipt: &change.ReceiptSummary{ReceiptID: "receipt-1", ReceiptSHA256: strings.Repeat("e", 64), PlanSHA256: strings.Repeat("f", 64), Linkage: "linked", Status: "accepted", Outcome: "completed", Items: []change.ReceiptItem{{Check: "package-version", Outcome: "succeeded"}}}, VerificationDetails: &change.VerificationSummary{Status: "verified", ReasonCode: "active_target_revision_observed", ObservationSHA256: strings.Repeat("d", 64), ObservedAt: "2026-12-16T05:00:00Z", ComponentID: req.ComponentID, TargetRevision: req.TargetRevision}}
+	r := Report{Schema: "advisory-report/v1alpha1", EngineVersion: appversion.Current, SourceKind: "change_verification", SourceSchema: "verification-observation/v1alpha1", InputSHA256: strings.Repeat("d", 64), Coverage: "unavailable", Incident: "review_required", UniqueRecords: 1, Findings: []Finding{{ID: "finding-000001", Family: "iis", Kind: "behavioral_lead", Classifications: []string{"behavioral_lead"}, IdentityStrength: "weak", References: []Reference{{Pointer: "/findings/0", Alias: "ref-1"}}}}, Sources: []CoverageSource{{Source: "change_management", Status: "read_as_reported", Counts: map[string]int{"items": 1}}}, Catalog: map[string]string{}, Applicability: "unknown", Change: "unknown", Restart: "unknown", Verification: "verified", ChangePlan: &p, ChangeReceipt: &change.ReceiptSummary{ReceiptID: "receipt-1", ReceiptSHA256: strings.Repeat("e", 64), PlanSHA256: strings.Repeat("f", 64), Linkage: "linked", Status: "accepted", Outcome: "completed", Items: []change.ReceiptItem{{Check: "package-version", Outcome: "succeeded"}}}, VerificationDetails: &change.VerificationSummary{Status: "verified", ReasonCode: "active_target_revision_observed", ObservationSHA256: strings.Repeat("d", 64), ObservedAt: "2026-12-16T05:00:00Z", ComponentID: req.ComponentID, TargetRevision: req.TargetRevision}}
 	out := t.TempDir()
 	if err = Write(out, r); err != nil {
 		t.Fatal(err)

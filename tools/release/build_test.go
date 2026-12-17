@@ -23,7 +23,7 @@ func TestArchiveIsDeterministicAndContainsProvenance(t *testing.T) {
 	if err := os.WriteFile(binary, []byte("synthetic executable"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	info := buildInfo{Product: "CaseLantern", Version: "0.5.0", Target: "darwin/arm64", GoVersion: "go version synthetic", SourceCommit: "synthetic-commit", Unsigned: true}
+	info := buildInfo{Product: "CaseLantern", Version: "0.6.0", Target: "darwin/arm64", GoVersion: "go version synthetic", SourceCommit: "synthetic-commit", Unsigned: true}
 	first, err := makeArchive(root, binary, "caselantern", info)
 	if err != nil {
 		t.Fatal(err)
