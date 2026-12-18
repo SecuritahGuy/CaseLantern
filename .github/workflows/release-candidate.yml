@@ -1,0 +1,94 @@
+name: unsigned release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full SHA-256 Git commit to build
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [a, b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      GO_ARCHIVE_SHA256: 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+      SYFT_ARCHIVE_SHA256: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+      GOTOOLCHAIN: local
+      GOWORK: off
+    steps:
+      - name: Check out exact SHA-256 commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init --object-format=sha256
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git fetch --no-tags --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Install pinned verified tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz -o "$RUNNER_TEMP/go.tar.gz"
+          echo "$GO_ARCHIVE_SHA256  $RUNNER_TEMP/go.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/toolchain"
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP/toolchain"
+          echo "$RUNNER_TEMP/toolchain/go/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/syft.tar.gz"
+          echo "$SYFT_ARCHIVE_SHA256  $RUNNER_TEMP/syft.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/syft"
+          tar -xzf "$RUNNER_TEMP/syft.tar.gz" -C "$RUNNER_TEMP/syft" syft
+      - name: Verify dependencies and build candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(go env GOVERSION)" = go1.27.5
+          go mod download
+          go mod verify
+          test -z "$(git status --porcelain)"
+          export GOPROXY=off GOSUMDB=off
+          go test ./...
+          go run ./tools/release --out "$RUNNER_TEMP/archives"
+          (cd "$RUNNER_TEMP/archives" && sha256sum -c SHA256SUMS)
+          CANDIDATE_GO_ARCHIVE_SHA256="$GO_ARCHIVE_SHA256" python3 tools/release/candidate.py "$RUNNER_TEMP/archives" "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/syft/syft"
+      - name: Upload unsigned candidate evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: unsigned-candidate-${{ matrix.worker }}
+          path: |
+            ${{ runner.temp }}/archives/
+            ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: unsigned-candidate-*
+          path: candidates
+      - name: Compare artifacts from isolated workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          a=json.loads(Path('candidates/unsigned-candidate-a/evidence/candidate-build.json').read_text())
+          b=json.loads(Path('candidates/unsigned-candidate-b/evidence/candidate-build.json').read_text())
+          for key in ('source_commit','go_mod_sha256','go_sum_sha256','module_graph_sha256','toolchain_archive_sha256'):
+              if a[key] != b[key]: raise SystemExit('input differs: '+key)
+          left={r['target']:(r['archive_sha256'],r['executable_sha256']) for r in a['artifacts']}
+          right={r['target']:(r['archive_sha256'],r['executable_sha256']) for r in b['artifacts']}
+          if len(left)!=6 or left!=right: raise SystemExit('artifact digests differ')
+          print('Six executable and archive digests matched across two isolated workers.')
+          PY

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added release-candidate supply-chain documentation and artifact generation procedures.
+
 - Hardened case replay rejection precedence, summary validation, and evidence index presentation; added a dependency inventory and release-readiness assessment.
 
 - Added offline case replay for explicitly scoped advisory mappings, preserving separate evidence reports and visible missing inputs.

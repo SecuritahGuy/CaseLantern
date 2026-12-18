@@ -17,3 +17,17 @@ The locally tested compiler is Go 1.27.5; the Go distribution and standard libra
 The packager snapshots a clean committed tree, records its commit and toolchain, uses fixed archive metadata, and builds with `-trimpath` and an empty build ID. Its deterministic packaging test compares identical inputs. Two full local builds at commit `40e1fc8` with Go 1.27.5 produced identical ZIP bytes for every target. Reproducibility across independent build systems, toolchain distributions and build environments remains unproven; build metadata itself records the toolchain version. Source commit IDs are provenance claims, not signatures. A release process should independently verify source, dependencies, compiler, artifacts and provenance.
 
 The previous CI annotation named setup-go v6.1.0, whose pinned action declared Node 20. The workflow now pins v6.3.0, which declares Node 24. GitHub Actions must validate the changed action on each platform; bundled actions and future runner changes still require monitoring.
+
+## Mandatory public-distribution gates
+
+The following gates require recorded owner approval before publication; the unsigned candidate workflow does not grant it:
+
+- [ ] Product owner selects the CaseLantern license and approves the distribution terms.
+- [ ] Legal or designated reviewer approves [third-party notices](THIRD_PARTY_NOTICES.md), including Go runtime attribution and all final binary SBOMs.
+- [ ] Security owner approves artifact signing, provenance verification, key custody, rotation, revocation and recovery in the [signing decision](RELEASE_SIGNING.md).
+- [ ] Release owner approves Windows signing and macOS signing/notarization plans and their verification procedures.
+- [ ] Release owner verifies source and artifact identities, pinned toolchain and dependencies, independent builds, and platform-specific SBOMs for the exact candidate.
+- [ ] Platform owner completes [clean-system qualification](PLATFORM_QUALIFICATION.md), including disconnected, unprivileged and no-toolchain execution on each claimed platform.
+- [ ] Product and security owners review open live-system and genuine upstream-evidence limitations, and explicitly authorize public distribution.
+
+The manually triggered candidate workflow builds unsigned artifacts from an explicit SHA-256 Git commit on two isolated GitHub-hosted workers. It pins and checksums the Go and Syft downloads, verifies Go modules, validates SPDX schema offline and compares six archive and binary hashes. It uploads short-lived workflow artifacts only. `candidate-build.json` is an unsigned build record, not an authenticated attestation. Workflow artifacts, source, toolchain and dependency provenance still require independent review. The workflow must exist on the default branch before GitHub permits manual dispatch; do not merge solely to bypass that requirement.

@@ -17,7 +17,7 @@ func TestArchiveIsDeterministicAndContainsProvenance(t *testing.T) {
 	examples := []string{
 		"packs/advisory-training/web-1.0.0.yaml", "reference/README.md", "reference/iis/full.json", "reference/iis/archives.json",
 		"reference/evidence/windows-assessment-v1alpha1.json", "reference/case/scope.json", "reference/replay/iis.log",
-		"reference/replay/nginx.jsonl", "reference/replay/nginx.expected.json", "reference/tomcat/response-integrity.json",
+		"reference/replay/nginx.jsonl", "reference/replay/nginx.expected.json", "reference/tomcat/response-integrity.json", "tools/release/qualify.py",
 		"tools/windows/Export-CaseLanternEvidence.ps1",
 	}
 	inputs := append([]string{".gitignore", "docs/guide.md", "packs/training/pack.yaml",

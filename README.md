@@ -32,7 +32,7 @@ Each report requires a new output directory. Choose another output path when rep
 - [Validate packs and replay logs](docs/ADVISORY_PACKS.md). NGINX replay requires the documented custom JSON Lines format.
 - [Prepare a plan and review external claims](docs/CHANGE_MANAGEMENT.md). Provider claims remain unauthenticated; there is no apply command.
 - [Verify a signed content bundle](docs/CONTENT_DISTRIBUTION.md) using an operator-controlled trust policy.
-- [Review release readiness and dependencies](docs/RELEASE_READINESS.md).
+- [Review release readiness and dependencies](docs/RELEASE_READINESS.md), and [qualify a candidate archive](docs/PLATFORM_QUALIFICATION.md).
 - [Build local archives](docs/PLATFORM_SUPPORT.md). An extracted archive contains its executable and examples and needs no Go toolchain for ordinary use.
 
 See the [CLI reference](docs/CLI.md), [report contract](docs/JSON_CONTRACT.md), [architecture](docs/ARCHITECTURE.md), [security guidance](SECURITY.md), and [roadmap](ROADMAP.md).
