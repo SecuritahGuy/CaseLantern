@@ -87,31 +87,55 @@ func IsFileError(err error) bool {
 	return errors.As(err, &target)
 }
 
-func Load(path string) (Pack, error) {
+func readPackBytes(path string) ([]byte, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
-		return Pack{}, &FileError{err: err}
+		return nil, &FileError{err: err}
 	}
 	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
-		return Pack{}, ErrInvalidPack
+		return nil, ErrInvalidPack
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return Pack{}, &FileError{err: err}
+		return nil, &FileError{err: err}
 	}
 	defer f.Close()
 	opened, err := f.Stat()
 	if err != nil {
-		return Pack{}, &FileError{err: err}
+		return nil, &FileError{err: err}
 	}
 	if !os.SameFile(info, opened) {
-		return Pack{}, ErrInvalidPack
+		return nil, ErrInvalidPack
 	}
 	data, err := io.ReadAll(io.LimitReader(f, MaxPackBytes+1))
 	if err != nil {
-		return Pack{}, &FileError{err: err}
+		return nil, &FileError{err: err}
+	}
+	return data, nil
+}
+func Load(path string) (Pack, error) {
+	data, err := readPackBytes(path)
+	if err != nil {
+		return Pack{}, err
 	}
 	return Parse(data)
+}
+
+// LoadForValidation reads the original bytes once before selecting a supported contract.
+func LoadForValidation(path string) (Pack, *VersionDefinition, error) {
+	data, err := readPackBytes(path)
+	if err != nil {
+		return Pack{}, nil, err
+	}
+	p, err := Parse(data)
+	if err == nil {
+		return p, nil, nil
+	}
+	v, err := ParseVersionPack(data)
+	if err == nil {
+		return Pack{}, &v, nil
+	}
+	return Pack{}, nil, ErrInvalidPack
 }
 
 func Parse(data []byte) (Pack, error) {

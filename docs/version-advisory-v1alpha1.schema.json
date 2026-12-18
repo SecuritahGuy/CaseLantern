@@ -1,0 +1,16 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"CaseLantern version advisory v1alpha1",
+  "type":"object","additionalProperties":false,
+  "required":["api","id","version","owner","purpose","advisory","product","ranges"],
+  "properties":{
+    "api":{"const":"version-advisory/v1alpha1"},
+    "id":{"type":"string","maxLength":128,"pattern":"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"},
+    "version":{"type":"string","pattern":"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$","maxLength":128},
+    "owner":{"type":"string","maxLength":128,"pattern":"^[A-Za-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9]+)*$"},
+    "purpose":{"type":"string","maxLength":128,"pattern":"^[A-Za-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9]+)*$"},
+    "advisory":{"type":"string","maxLength":128,"pattern":"^CVE-[0-9]{4}-[0-9]{4,}$"},
+    "product":{"const":"nodejs"},
+    "ranges":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"object","additionalProperties":false,"required":["introduced","fixed"],"properties":{"introduced":{"type":"string","minLength":5,"maxLength":128},"fixed":{"type":"string","minLength":5,"maxLength":128}}}}
+  }
+}
