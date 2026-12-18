@@ -1,0 +1,19 @@
+# Release readiness
+
+Version 0.6.0 is in development. The [SPDX 2.3 module inventory](sbom/go-modules.spdx.json) records the selected Go module graph, including modules selected only through graph edges. It is a source dependency inventory, not a platform-specific binary SBOM. It excludes the Go compiler and standard library; archive production must capture the exact toolchain and produce a binary-specific inventory. License labels reflect upstream LICENSE and NOTICE files, not legal conclusions.
+
+| Module | Version | Upstream license evidence | Role |
+| --- | --- | --- | --- |
+| github.com/santhosh-tekuri/jsonschema/v6 | v6.0.3 | Apache-2.0 | Direct |
+| go.yaml.in/yaml/v4 | v4.0.0 | Apache-2.0 and MIT for identified libyaml-derived files | Direct |
+| golang.org/x/text | v0.14.0 | BSD-3-Clause | Indirect, used by CLI |
+| github.com/dlclark/regexp2 | v1.11.0 | MIT | Selected graph; not in current CLI dependency closure |
+| golang.org/x/mod | v0.8.0 | BSD-3-Clause | Selected graph; not in current CLI dependency closure |
+| golang.org/x/sys | v0.5.0 | BSD-3-Clause | Selected graph; not in current CLI dependency closure |
+| golang.org/x/tools | v0.6.0 | BSD-3-Clause | Selected graph; not in current CLI dependency closure |
+
+The project has no selected license. The owner must decide licensing, and distribution must satisfy applicable dependency notice and license obligations. The existing archives are unsigned and do not establish origin; their checksums detect changes only when obtained through a trusted channel. Release signing, key custody and recovery, Windows code signing, macOS signing and notarization require decisions and validation before public distribution.
+
+The packager snapshots a clean committed tree, records its commit and toolchain, uses fixed archive metadata, and builds with `-trimpath` and an empty build ID. Its deterministic packaging test compares identical inputs. Reproducibility across independent build systems, toolchain distributions and build environments remains unproven; build metadata itself records the toolchain version. Source commit IDs are provenance claims, not signatures. A release process should independently verify source, dependencies, compiler, artifacts and provenance.
+
+The previous CI annotation named setup-go v6.1.0, whose pinned action declared Node 20. The workflow now pins v6.3.0, which declares Node 24. GitHub Actions must validate the changed action on each platform; bundled actions and future runner changes still require monitoring.

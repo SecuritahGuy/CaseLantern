@@ -14,3 +14,7 @@ The following table records the [CI run for commit 1d39ca6](https://github.com/S
 The [lab record](WINDOWS_LAB_VALIDATION.md) gives the shared input, JSON, and HTML digests and the collection scope. Minimum OS versions, clean-system installation, live IIS-installed collection, standard-user behavior, genuine upstream exports, signing, and notarization remain open.
 
 To build unsigned local archives from a clean source tree, run `go run ./tools/release --out NEW-DIRECTORY`. The output includes one ZIP per target, a checksum list, example packs, and build provenance. Extract the appropriate archive and run its included `caselantern` executable; Go and network access are not required for normal analysis.
+
+## Recent case replay validation
+
+At commit `bd13a1c`, [CI run 50309593222](https://github.com/SecuritahGuy/CaseLantern/actions/runs/50309593222) passed the Go suite on Linux, macOS and Windows, the Linux race suite, and nine mocked Windows Pester tests. These mocks are not live collection. The documented case example ran from an extracted unsigned macOS ARM64 archive, with two requested sources evaluated. Six archives were cross-built and their checksums verified; this alone does not establish native execution or clean-system qualification on the other targets. The historical lab observations above remain unchanged.

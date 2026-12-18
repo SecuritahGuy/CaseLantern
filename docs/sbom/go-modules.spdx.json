@@ -1,0 +1,199 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "CaseLantern-0.6.0-unreleased-go-module-inventory",
+  "documentNamespace": "https://spdx.org/spdxdocs/caselantern-go-modules-28bb4afd-ab8a-4790-ade5-6beb5c7f7d48",
+  "creationInfo": {
+    "creators": [
+      "Tool: Go-module-graph-inventory-1.0"
+    ],
+    "created": "2026-12-18T15:31:53Z"
+  },
+  "packages": [
+    {
+      "name": "github.com/SecuritahGuy/caselantern",
+      "SPDXID": "SPDXRef-Package-0",
+      "versionInfo": "0.6.0-unreleased",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "github.com/dlclark/regexp2",
+      "SPDXID": "SPDXRef-Package-1",
+      "versionInfo": "v1.11.0",
+      "downloadLocation": "https://proxy.golang.org/github.com/dlclark/regexp2/@v/v1.11.0.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/github.com/dlclark/regexp2@v1.11.0"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:G/nrcoOa7ZXlpoa/91N3X7mM3r8eIlMBBJZvsz/mxKI="
+    },
+    {
+      "name": "github.com/santhosh-tekuri/jsonschema/v6",
+      "SPDXID": "SPDXRef-Package-2",
+      "versionInfo": "v6.0.3",
+      "downloadLocation": "https://proxy.golang.org/github.com/santhosh-tekuri/jsonschema/v6/@v/v6.0.3.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/github.com/santhosh-tekuri/jsonschema/v6@v6.0.3"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:1EYB5IzjZawrrnELUi78f9fPu57HuXjmddZPjrls/28="
+    },
+    {
+      "name": "go.yaml.in/yaml/v4",
+      "SPDXID": "SPDXRef-Package-3",
+      "versionInfo": "v4.0.0",
+      "downloadLocation": "https://proxy.golang.org/go.yaml.in/yaml/v4/@v/v4.0.0.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0 AND MIT",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/go.yaml.in/yaml/v4@v4.0.0"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:/LG1pNO84Z4l603j/xMn69CcS5OYhMQ/f7l2LoQUGuw="
+    },
+    {
+      "name": "golang.org/x/mod",
+      "SPDXID": "SPDXRef-Package-4",
+      "versionInfo": "v0.8.0",
+      "downloadLocation": "https://proxy.golang.org/golang.org/x/mod/@v/v0.8.0.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/golang.org/x/mod@v0.8.0"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:LUYupSeNrTNCGzR/hVBk2NHZO4hXcVaW1k4Qx7rjPx8="
+    },
+    {
+      "name": "golang.org/x/sys",
+      "SPDXID": "SPDXRef-Package-5",
+      "versionInfo": "v0.5.0",
+      "downloadLocation": "https://proxy.golang.org/golang.org/x/sys/@v/v0.5.0.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/golang.org/x/sys@v0.5.0"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:MUK/U/4lj1t1oPg0HfuXDN/Z1wv31ZJ/YcPiGccS4DU="
+    },
+    {
+      "name": "golang.org/x/text",
+      "SPDXID": "SPDXRef-Package-6",
+      "versionInfo": "v0.14.0",
+      "downloadLocation": "https://proxy.golang.org/golang.org/x/text/@v/v0.14.0.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/golang.org/x/text@v0.14.0"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:ScX5w1eTa3QqT8oi6+ziP7dTV1S2+ALU0bI+0zXKWiQ="
+    },
+    {
+      "name": "golang.org/x/tools",
+      "SPDXID": "SPDXRef-Package-7",
+      "versionInfo": "v0.6.0",
+      "downloadLocation": "https://proxy.golang.org/golang.org/x/tools/@v/v0.6.0.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/golang.org/x/tools@v0.6.0"
+        }
+      ],
+      "sourceInfo": "Selected Go module; license expression based on upstream LICENSE and NOTICE. Go module checksum: h1:BOw41kyTf3PuCW1pVQf8+Cyg8pMlkYB1oo9iJ6D/lKM="
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-6",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-6",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-6",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-5"
+    }
+  ],
+  "comment": "Selected module graph from go list -m all and go mod graph. Not a binary SBOM; includes graph-only modules and excludes the Go toolchain and standard library. License identifiers reflect upstream license files and are not legal conclusions. Project license not selected."
+}

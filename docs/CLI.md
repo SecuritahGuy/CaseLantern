@@ -23,6 +23,10 @@ A case scope pins the original advisory-map bytes, an inclusive time window, and
   --analysis-time 2026-12-17T00:00:00Z --out ./case-web-01
 ```
 
-Open `case-web-01/case.html` to review the index and separate reports. Each requested mapping can have one pack and one input; omit both to leave a visible evidence gap. Mappings outside the scope are listed separately. Scope asset aliases are operator claims, and a null alias means unknown. Shared input bytes do not establish corroboration. Digests identify bytes but do not authenticate their origin. No incident conclusion or event correlation is computed across sources.
+Open `case-web-01/case.html` to review the index and separate reports. Each requested mapping can have one pack and one input; omit both to leave a visible evidence gap. At least one complete pack/input pair is required. Mappings outside the scope are listed separately. Scope asset aliases are operator claims, and a null alias means unknown. Shared input bytes do not establish corroboration. Digests identify bytes but do not authenticate their origin. No incident conclusion or event correlation is computed across sources.
 
 The [scope schema](case-scope-v1alpha1.schema.json) and [summary schema](case-summary-v1alpha1.schema.json) are separately versioned. Scopes are limited to 64 KiB and 32 targets; each child retains at most 10,000 matching records by default and `--max-records` accepts 0–10,000. Totals and input digests cover the full scan.
+
+Case replay rejects malformed flags and incomplete pair counts first, then validates scope and advisory, scope targets and assignment keys. It checks supplied packs and bindings in advisory-map order before opening any evidence. Evidence is then processed in the same order; output and input I/O failures retain their distinct diagnostic codes. This order is independent of assignment argument order.
+
+A digest identifies the supplied bytes; it does not authenticate who supplied them. Equal input digests identify repeated bytes, not independent corroboration. Different digests do not prove independent collection.

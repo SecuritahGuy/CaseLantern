@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hardened case replay rejection precedence, summary validation, and evidence index presentation; added a dependency inventory and release-readiness assessment.
+
 - Added offline case replay for explicitly scoped advisory mappings, preserving separate evidence reports and visible missing inputs.
 
 - Added optional advisory maps that bind one selected pack by original-byte digest to a versioned advisory identity.

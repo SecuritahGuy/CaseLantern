@@ -10,4 +10,4 @@ CaseLantern operates offline, preserves evidence provenance, and keeps investiga
 
 Privileged execution requires a separate product and security decision. Inspection, proposal, approval, execution, and verification must remain separate.
 
-A separate advisory identity can name multiple single-source mappings. Future case summaries require explicit asset scope, time-window policy, duplicate evidence handling, and missing-source reporting before joining independent results.
+A separate advisory identity can name multiple single-source mappings. Initial case replay is implemented with explicit asset aliases, a pinned scope and window, repeated-input indicators, missing-source reporting, and independent child reports. Correlation and event joining remain future design questions.
