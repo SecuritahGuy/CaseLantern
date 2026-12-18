@@ -24,7 +24,7 @@ func main()                 { os.Exit(run(os.Args[1:])) }
 func run(args []string) int { return runAt(args, time.Now().UTC()) }
 func runAt(args []string, now time.Time) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE | replay --pack FILE --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
+		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE [--advisory FILE] | replay --pack FILE [--advisory FILE] --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
 		return 0
 	}
 	switch args[0] {
@@ -276,11 +276,51 @@ func writeExclusive(path string, data []byte) error {
 	}
 	return nil
 }
+
+type optionalAdvisory struct {
+	path    string
+	present bool
+	invalid bool
+}
+
+func (a *optionalAdvisory) String() string { return a.path }
+
+func (a *optionalAdvisory) Set(value string) error {
+	if a.present || strings.TrimSpace(value) == "" {
+		a.invalid = true
+	}
+	a.path, a.present = value, true
+	return nil
+}
+
+func bindAdvisory(option optionalAdvisory, pack advisory.Pack) (*advisory.Binding, int) {
+	if !option.present {
+		return nil, 0
+	}
+	doc, err := advisory.LoadMap(option.path)
+	if err != nil {
+		if advisory.IsFileError(err) {
+			fmt.Fprintln(os.Stderr, "advisory_io_error")
+			return nil, 3
+		}
+		fmt.Fprintln(os.Stderr, "advisory_rejected")
+		return nil, 2
+	}
+	binding, err := doc.Bind(pack)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "advisory_binding_rejected")
+		return nil, 2
+	}
+	return &binding, 0
+}
+
 func runValidate(args []string) int {
 	f := flag.NewFlagSet("validate", flag.ContinueOnError)
 	f.SetOutput(os.Stderr)
 	packPath := f.String("pack", "", "advisory definition YAML")
-	if f.Parse(args) != nil || *packPath == "" || f.NArg() != 0 {
+	var mapOption optionalAdvisory
+	f.Var(&mapOption, "advisory", "optional advisory map YAML")
+	if f.Parse(args) != nil || mapOption.invalid || *packPath == "" || f.NArg() != 0 {
 		return 2
 	}
 	pack, err := advisory.Load(*packPath)
@@ -292,20 +332,30 @@ func runValidate(args []string) int {
 		fmt.Fprintln(os.Stderr, "pack_rejected")
 		return 2
 	}
-	fmt.Printf("Valid advisory pack: %s %s (%d checks)\n", pack.Definition.ID, pack.Definition.Version, len(pack.Definition.Checks))
+	binding, code := bindAdvisory(mapOption, pack)
+	if code != 0 {
+		return code
+	}
+	if binding != nil {
+		fmt.Printf("Valid advisory %s revision %s, mapping %s, pack %s %s (%d checks); selected mapping only\n", binding.AdvisoryID, binding.Revision, binding.MappingID, pack.Definition.ID, pack.Definition.Version, len(pack.Definition.Checks))
+	} else {
+		fmt.Printf("Valid advisory pack: %s %s (%d checks)\n", pack.Definition.ID, pack.Definition.Version, len(pack.Definition.Checks))
+	}
 	return 0
 }
 func runReplay(args []string) int {
 	f := flag.NewFlagSet("replay", flag.ContinueOnError)
 	f.SetOutput(os.Stderr)
 	packPath := f.String("pack", "", "advisory definition YAML")
+	var mapOption optionalAdvisory
+	f.Var(&mapOption, "advisory", "optional advisory map YAML")
 	input := f.String("input", "", "log file supported by the selected pack")
 	startArg := f.String("start", "", "inclusive RFC3339 lower bound")
 	endArg := f.String("end", "", "inclusive RFC3339 upper bound")
 	out := f.String("out", "", "new output directory")
 	analysisArg := f.String("analysis-time", "", "RFC3339 analysis clock (defaults to current UTC)")
 	capRecords := f.Int("max-records", 10000, "maximum retained match records")
-	if f.Parse(args) != nil || *packPath == "" || *input == "" || *startArg == "" || *endArg == "" || *out == "" || f.NArg() != 0 || *capRecords < 0 {
+	if f.Parse(args) != nil || mapOption.invalid || *packPath == "" || *input == "" || *startArg == "" || *endArg == "" || *out == "" || f.NArg() != 0 || *capRecords < 0 {
 		return 2
 	}
 	pack, err := advisory.Load(*packPath)
@@ -316,6 +366,10 @@ func runReplay(args []string) int {
 		}
 		fmt.Fprintln(os.Stderr, "pack_rejected")
 		return 2
+	}
+	binding, code := bindAdvisory(mapOption, pack)
+	if code != 0 {
+		return code
 	}
 	start, end, err := replay.ParseWindow(*startArg, *endArg)
 	if err != nil {
@@ -350,6 +404,12 @@ func runReplay(args []string) int {
 		return 3
 	}
 	r := replay.BuildReport(result, pack, start, end, analyzed)
+	if binding != nil {
+		r.Catalog["advisory_id"] = binding.AdvisoryID
+		r.Catalog["advisory_revision"] = binding.Revision
+		r.Catalog["advisory_sha256"] = binding.SHA256
+		r.Catalog["mapping_id"] = binding.MappingID
+	}
 	if err = report.Write(*out, r); err != nil {
 		removeCreatedEmptyDirectory(*out, created)
 		fmt.Fprintln(os.Stderr, "output_write_error")
