@@ -1,0 +1,18 @@
+{
+  "schema": "case-scope/v1alpha1",
+  "case_id": "case-web-01",
+  "advisory_sha256": "61b0950f9d2cc3327284b4dd7dea90c73d9c7eea2861f8b0d59aebd44592beea",
+  "start": "2026-12-16T00:00:00Z",
+  "end": "2026-12-16T04:00:00Z",
+  "targets": [
+    {
+      "mapping_id": "iis-access",
+      "asset_alias": "training-01"
+    },
+    {
+      "mapping_id": "nginx-access",
+      "asset_alias": "training-02"
+    }
+  ],
+  "path": "unexpected"
+}

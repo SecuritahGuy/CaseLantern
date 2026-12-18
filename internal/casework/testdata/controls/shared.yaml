@@ -1,0 +1,16 @@
+api: advisory-map/v1alpha1
+advisory_id: CL-TRAINING-SHARED-001
+revision: 1.0.0
+mappings:
+- id: alternate-access
+  source: nginx.jsonl
+  review: linux.nginx.servicing
+  pack_id: alternate-training
+  pack_version: 0.1.0
+  pack_sha256: b4d5b29dd5c712c2b9aa1da503bf28566374c2ec2d710586cf825c201246e046
+- id: nginx-access
+  source: nginx.jsonl
+  review: linux.nginx.servicing
+  pack_id: nginx-training
+  pack_version: 0.1.0
+  pack_sha256: ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f

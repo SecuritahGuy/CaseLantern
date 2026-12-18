@@ -1,0 +1,17 @@
+{
+  "schema": "case-scope/v1alpha1",
+  "case_id": "case-web-01",
+  "advisory_sha256": "37e1915683947b33eed15b3331674ebc2d2ec0237c38f625a091dedd98921ed3",
+  "start": "2026-12-16T00:00:00Z",
+  "end": "2026-12-16T04:00:00Z",
+  "targets": [
+    {
+      "mapping_id": "alternate-access",
+      "asset_alias": "training-03"
+    },
+    {
+      "mapping_id": "nginx-access",
+      "asset_alias": "training-02"
+    }
+  ]
+}

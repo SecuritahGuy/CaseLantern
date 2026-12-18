@@ -1,0 +1,939 @@
+{
+  "reviewed_sha": "9d71afd81d1af9a16d0e3f6e61791934f5773bb103152bf4b68408fb640d14fd",
+  "analysis_time": "2026-12-17T00:00:00Z",
+  "cases": [
+    {
+      "name": "both",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ],
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "missing",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "not_supplied",
+          "asset_alias": "training-02"
+        }
+      ]
+    },
+    {
+      "name": "excluded",
+      "scope": "kit/scopes/iis.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "out_of_scope"
+        }
+      ]
+    },
+    {
+      "name": "unknown-asset",
+      "scope": "kit/scopes/unknown.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": null,
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "next-revision",
+      "scope": "kit/scopes/next.json",
+      "advisory": "internal/advisory/testdata/advisory-map/maps/web-1.1.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.2.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "4acc89c4b0afa353266d41698d8c07c97cf3af614d24f17ba5a9b6baa2b568eb",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 2,
+          "retained_lines": [
+            1,
+            2
+          ],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "same-bytes",
+      "scope": "kit/scopes/shared.json",
+      "advisory": "kit/controls/shared.yaml",
+      "arguments": [
+        [
+          "alternate-access",
+          "kit/controls/alternate.yaml",
+          "reference/replay/nginx.jsonl"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "alternate-access",
+          "state": "evaluated",
+          "asset_alias": "training-03",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "b4d5b29dd5c712c2b9aa1da503bf28566374c2ec2d710586cf825c201246e046",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": true
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": true
+        }
+      ]
+    },
+    {
+      "name": "zero-retained",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 0,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [],
+          "omitted": 2,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [],
+          "omitted": 1,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "one-retained",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 1,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5
+          ],
+          "omitted": 1,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "empty-input",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "kit/controls/empty.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "unavailable",
+          "incident": "undetermined",
+          "matches": 0,
+          "hits": 0,
+          "retained_lines": [],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "no-match",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "kit/controls/no-hits.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "f46c4109eb272d3412730d40b26330782d4f7b9ace8143767b72969e55a8f78e",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "undetermined",
+          "matches": 0,
+          "hits": 0,
+          "retained_lines": [],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "no-window-rows",
+      "scope": "kit/scopes/empty-window.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "unavailable",
+          "incident": "undetermined",
+          "matches": 0,
+          "hits": 0,
+          "retained_lines": [],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "unavailable",
+          "incident": "undetermined",
+          "matches": 0,
+          "hits": 0,
+          "retained_lines": [],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "same-instants",
+      "scope": "kit/scopes/offset.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 0,
+      "expected_rows": [
+        {
+          "mapping_id": "iis-access",
+          "state": "evaluated",
+          "asset_alias": "training-01",
+          "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+          "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+          "coverage": "partial",
+          "incident": "review_required",
+          "matches": 2,
+          "hits": 3,
+          "retained_lines": [
+            5,
+            9
+          ],
+          "omitted": 0,
+          "shared_input": false
+        },
+        {
+          "mapping_id": "nginx-access",
+          "state": "evaluated",
+          "asset_alias": "training-02",
+          "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+          "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+          "coverage": "read_as_reported",
+          "incident": "review_required",
+          "matches": 1,
+          "hits": 2,
+          "retained_lines": [
+            1
+          ],
+          "omitted": 0,
+          "shared_input": false
+        }
+      ]
+    },
+    {
+      "name": "map-comment",
+      "scope": "kit/scopes/both.json",
+      "advisory": "kit/controls/comment.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "scope digest differs"
+    },
+    {
+      "name": "wrong-revision",
+      "scope": "kit/scopes/both.json",
+      "advisory": "internal/advisory/testdata/advisory-map/maps/web-1.1.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "scope digest differs"
+    },
+    {
+      "name": "swapped-pack",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.2.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "wrong pinned pack"
+    },
+    {
+      "name": "wrong-key",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "pack bound to a different key"
+    },
+    {
+      "name": "duplicate-pair",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "repeated assignment"
+    },
+    {
+      "name": "outside-scope",
+      "scope": "kit/scopes/iis.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "unexpected pair"
+    },
+    {
+      "name": "unpaired-pack",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          null
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "missing input flag"
+    },
+    {
+      "name": "unpaired-input",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ],
+        [
+          "iis-access",
+          null,
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "missing pack flag"
+    },
+    {
+      "name": "no-pairs",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "no evidence selected"
+    },
+    {
+      "name": "duplicate-target",
+      "scope": "kit/scopes/duplicate.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "duplicate scope mapping"
+    },
+    {
+      "name": "unknown-target",
+      "scope": "kit/scopes/unknown-id.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "unregistered target"
+    },
+    {
+      "name": "reversed-window",
+      "scope": "kit/scopes/reversed.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "end precedes start"
+    },
+    {
+      "name": "scope-path",
+      "scope": "kit/scopes/path.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "unknown field"
+    },
+    {
+      "name": "binding-before-input",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "ABSENT"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.2.0.yaml",
+          "reference/replay/nginx.jsonl"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 2,
+      "reason": "unbound pack takes priority over missing input"
+    },
+    {
+      "name": "missing-last-file",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "packs/iis-training/pack.yaml",
+          "reference/replay/iis.log"
+        ],
+        [
+          "nginx-access",
+          "packs/nginx-training/pack-v0.1.0.yaml",
+          "ABSENT"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 3,
+      "reason": "input I/O failure"
+    },
+    {
+      "name": "missing-pack",
+      "scope": "kit/scopes/both.json",
+      "advisory": "packs/advisory-training/web-1.0.0.yaml",
+      "arguments": [
+        [
+          "iis-access",
+          "ABSENT",
+          "reference/replay/iis.log"
+        ]
+      ],
+      "max_records": 10000,
+      "expected_exit": 3,
+      "reason": "pack I/O failure"
+    }
+  ]
+}
