@@ -8,24 +8,71 @@ from pathlib import Path
 import platform
 import subprocess
 import tempfile
+import zipfile
 
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+FIXTURES = ("BUILD.json", "reference/evidence/windows-assessment-v1alpha1.json",
+            "reference/tomcat/response-integrity.json", "reference/replay/iis.log",
+            "reference/replay/nginx.jsonl", "reference/case/scope.json",
+            "packs/iis-training/pack.yaml", "packs/nginx-training/pack-v0.1.0.yaml",
+            "packs/advisory-training/web-1.0.0.yaml")
+
+
+def verify_inputs(root, archive, record, source, target):
+    if record.get("source_commit") != source or record.get("schema") != "caselantern-candidate-build/v1alpha1":
+        raise ValueError("candidate source mismatch")
+    rows = [r for r in record.get("artifacts", []) if r.get("target") == target]
+    if len(rows) != 1:
+        raise ValueError("missing or duplicate target in candidate record")
+    row = rows[0]
+    osname, arch = target.split("/")
+    binary_name = "caselantern.exe" if osname == "windows" else "caselantern"
+    expected_archive = f"caselantern_0.6.0_{osname}_{arch}.zip"
+    if row.get("archive") != expected_archive or row.get("executable") != binary_name:
+        raise ValueError("candidate target identity mismatch")
+    if sha(archive) != row.get("archive_sha256"):
+        raise ValueError("candidate archive digest mismatch")
+    with zipfile.ZipFile(archive) as z:
+        for name in (binary_name, *FIXTURES):
+            if z.namelist().count(name) != 1:
+                raise ValueError("missing or duplicate archive member: " + name)
+            path = root / name
+            if path.is_symlink() or not path.is_file() or path.read_bytes() != z.read(name):
+                raise ValueError("extracted file differs from archive: " + name)
+        build = json.loads(z.read("BUILD.json"))
+        if build.get("source_commit") != source or build.get("target") != target:
+            raise ValueError("archive source or target mismatch")
+        if hashlib.sha256(z.read(binary_name)).hexdigest() != row.get("executable_sha256"):
+            raise ValueError("candidate executable digest mismatch")
+    return root / binary_name
+
+
+def host_target():
+    systems = {"Darwin": "darwin", "Linux": "linux", "Windows": "windows"}
+    machines = {"amd64": "amd64", "x86_64": "amd64", "arm64": "arm64", "aarch64": "arm64"}
+    osname, arch = systems.get(platform.system()), machines.get(platform.machine().lower())
+    if not osname or not arch:
+        raise ValueError("unsupported host architecture")
+    return osname + "/" + arch
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--source", required=True, help="full expected source commit")
+    parser.add_argument("--candidate-record", required=True, type=Path)
+    parser.add_argument("--unprivileged-attested", action="store_true")
     parser.add_argument("--network-disabled-attested", action="store_true")
     parser.add_argument("--no-go-attested", action="store_true")
     args = parser.parse_args()
     root = Path.cwd()
-    binary = root / ("caselantern.exe" if os.name == "nt" else "caselantern")
-    build = json.loads((root / "BUILD.json").read_text())
-    if build["source_commit"] != args.source:
-        raise SystemExit("source commit mismatch")
+    record = json.loads(args.candidate_record.read_text())
+    target = host_target()
+    binary = verify_inputs(root, args.archive, record, args.source, target)
     checks = []
     def run(name, argv, expected=0):
         proc = subprocess.run([str(binary), *argv], capture_output=True, text=True)
@@ -64,7 +111,8 @@ def main():
         run("existing-output", ["import", "--input", "reference/tomcat/response-integrity.json", "--out", str(protected)], 3)
         if sentinel.read_text(encoding="utf-8") != "unchanged": raise RuntimeError("sentinel changed")
     print(json.dumps({"source_commit": args.source, "archive_sha256": sha(args.archive), "executable_sha256": sha(binary),
-                      "os": platform.platform(), "architecture": platform.machine(), "uid": os.getuid() if hasattr(os, "getuid") else None,
+                      "os": platform.platform(), "architecture": platform.machine(), "target": target, "uid": os.getuid() if hasattr(os, "getuid") else None,
+                      "unprivileged_operator_attested": args.unprivileged_attested,
                       "network_disabled_operator_attested": args.network_disabled_attested, "no_go_operator_attested": args.no_go_attested,
                       "checks_passed": checks}, indent=2))
 

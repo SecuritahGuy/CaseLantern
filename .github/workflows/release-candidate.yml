@@ -57,6 +57,7 @@ jobs:
           test -z "$(git status --porcelain)"
           export GOPROXY=off GOSUMDB=off
           go test ./...
+          python3 -B -m unittest discover -s tools/release -p "test_*.py"
           go run ./tools/release --out "$RUNNER_TEMP/archives"
           (cd "$RUNNER_TEMP/archives" && sha256sum -c SHA256SUMS)
           CANDIDATE_GO_ARCHIVE_SHA256="$GO_ARCHIVE_SHA256" python3 tools/release/candidate.py "$RUNNER_TEMP/archives" "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/syft/syft"
@@ -73,23 +74,26 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Check out verifier at requested commit
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init --object-format=sha256
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git fetch --no-tags --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: unsigned-candidate-*
           path: candidates
       - name: Compare artifacts from isolated workers
         shell: bash
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          a=json.loads(Path('candidates/unsigned-candidate-a/evidence/candidate-build.json').read_text())
-          b=json.loads(Path('candidates/unsigned-candidate-b/evidence/candidate-build.json').read_text())
-          for key in ('source_commit','go_mod_sha256','go_sum_sha256','module_graph_sha256','toolchain_archive_sha256'):
-              if a[key] != b[key]: raise SystemExit('input differs: '+key)
-          left={r['target']:(r['archive_sha256'],r['executable_sha256']) for r in a['artifacts']}
-          right={r['target']:(r['archive_sha256'],r['executable_sha256']) for r in b['artifacts']}
-          if len(left)!=6 or left!=right: raise SystemExit('artifact digests differ')
-          print('Six executable and archive digests matched across two isolated workers.')
-          PY
+          python3 tools/release/verify_candidate.py candidates/unsigned-candidate-a candidates/unsigned-candidate-b "$SOURCE_SHA"
