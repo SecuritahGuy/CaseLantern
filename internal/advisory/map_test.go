@@ -2,9 +2,13 @@ package advisory
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
+	"go.yaml.in/yaml/v4"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -83,5 +87,87 @@ func TestMapMappingCount(t *testing.T) {
 		if (err == nil) != (count == 32) {
 			t.Fatalf("mapping count %d rejected incorrectly", count)
 		}
+	}
+}
+
+func TestAcceptanceRejectionStages(t *testing.T) {
+	raw, err := os.ReadFile("testdata/advisory-map/expected.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Packs map[string]struct {
+			PackSHA  string `json:"pack_sha256"`
+			Input    string `json:"input"`
+			InputSHA string `json:"input_sha256"`
+		} `json:"pack_expectations"`
+		Tests []struct {
+			Map   string `json:"map"`
+			Pack  string `json:"pack"`
+			SHA   string `json:"advisory_sha256"`
+			Stage string `json:"stage"`
+		} `json:"tests"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil || len(manifest.Tests) != 19 {
+		t.Fatal("invalid acceptance manifest")
+	}
+	for path, expect := range manifest.Packs {
+		p, err := Load(filepath.Join("../..", path))
+		if err != nil || p.SHA256 != expect.PackSHA {
+			t.Fatal("pack prerequisite failed")
+		}
+		data, err := os.ReadFile(filepath.Join("../..", expect.Input))
+		if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != expect.InputSHA {
+			t.Fatal("evidence prerequisite failed")
+		}
+	}
+	counts := map[string]int{}
+	for i, tc := range manifest.Tests {
+		t.Run(fmt.Sprint(i+1), func(t *testing.T) {
+			counts[tc.Stage]++
+			data, err := os.ReadFile(filepath.Join("testdata/advisory-map", tc.Map))
+			if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != tc.SHA {
+				t.Fatal("map fixture prerequisite failed")
+			}
+			var obj any
+			if yaml.Load(data, &obj, yaml.WithUniqueKeys()) != nil {
+				t.Fatal("map syntax prerequisite failed")
+			}
+			schemaErr := validateMapSchema(obj)
+			pack, packErr := Load(filepath.Join("../..", tc.Pack))
+			if packErr != nil {
+				t.Fatal("pack prerequisite failed")
+			}
+			m, parseErr := ParseMap(data)
+			switch tc.Stage {
+			case "schema":
+				if schemaErr == nil || parseErr == nil {
+					t.Fatal("expected schema failure")
+				}
+			case "uniqueness":
+				if schemaErr != nil || parseErr == nil {
+					t.Fatal("expected uniqueness failure after schema")
+				}
+			case "binding":
+				if schemaErr != nil || parseErr != nil {
+					t.Fatal("binding prerequisites failed")
+				}
+				if _, err := m.Bind(pack); err == nil {
+					t.Fatal("expected binding failure")
+				}
+			case "accepted":
+				if schemaErr != nil || parseErr != nil {
+					t.Fatal("accepted prerequisites failed")
+				}
+				if _, err := m.Bind(pack); err != nil {
+					t.Fatal("expected successful binding")
+				}
+			default:
+				t.Fatal("unknown acceptance stage")
+			}
+		})
+	}
+	if !reflect.DeepEqual(counts, map[string]int{"schema": 6, "uniqueness": 3, "binding": 6, "accepted": 4}) {
+		t.Fatalf("unexpected stage counts: %v", counts)
 	}
 }
