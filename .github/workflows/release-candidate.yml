@@ -52,6 +52,7 @@ jobs:
           set -euo pipefail
           test "$(go env GOVERSION)" = go1.27.5
           go mod download
+          go list -m -f '{{.Path}} {{.Version}} {{.Sum}} {{.GoModSum}}' all > /dev/null
           go mod verify
           test -z "$(git status --porcelain)"
           export GOPROXY=off GOSUMDB=off
