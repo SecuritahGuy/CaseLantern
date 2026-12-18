@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CaseLantern case summary",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "case-summary/v1alpha1"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "advisory_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "advisory_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "advisory_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "analysis_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "requested": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evaluated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "mapping_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "evaluated",
+              "not_supplied",
+              "out_of_scope"
+            ]
+          },
+          "asset_alias": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "review": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pack_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pack_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pack_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "input_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "report_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "coverage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "incident": {
+            "type": "string",
+            "minLength": 1
+          },
+          "matches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retained": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "omitted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shared_input": {
+            "type": "boolean"
+          },
+          "report_json": {
+            "type": "string",
+            "pattern": "^source-[0-9]{3}/report[.]json$"
+          },
+          "report_html": {
+            "type": "string",
+            "pattern": "^source-[0-9]{3}/report[.]html$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mapping_id",
+          "state",
+          "asset_alias",
+          "source",
+          "review"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "evaluated"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "pack_id",
+                "pack_version",
+                "pack_sha256",
+                "input_sha256",
+                "report_sha256",
+                "coverage",
+                "incident",
+                "matches",
+                "hits",
+                "retained",
+                "omitted",
+                "shared_input",
+                "report_json",
+                "report_html"
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "pack_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "pack_version"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "pack_sha256"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "input_sha256"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "report_sha256"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "coverage"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "incident"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "matches"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "hits"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "retained"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "omitted"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "shared_input"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "report_json"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "report_html"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "case_id",
+    "scope_sha256",
+    "advisory_id",
+    "advisory_revision",
+    "advisory_sha256",
+    "start",
+    "end",
+    "analysis_time",
+    "requested",
+    "evaluated",
+    "rows"
+  ]
+}

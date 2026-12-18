@@ -24,7 +24,7 @@ func main()                 { os.Exit(run(os.Args[1:])) }
 func run(args []string) int { return runAt(args, time.Now().UTC()) }
 func runAt(args []string, now time.Time) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE [--advisory FILE] | replay --pack FILE [--advisory FILE] --input FILE --start RFC3339 --end RFC3339 --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
+		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE [--advisory FILE] | replay --pack FILE [--advisory FILE] --input FILE --start RFC3339 --end RFC3339 --out DIR | case replay --scope FILE --advisory FILE --pack ID=FILE --input ID=FILE --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
 		return 0
 	}
 	switch args[0] {
@@ -43,6 +43,12 @@ func runAt(args []string, now time.Time) int {
 		return runReceipt(args[1:], now)
 	case "verify":
 		return runVerify(args[1:], now)
+	case "case":
+		if len(args) < 2 || args[1] != "replay" {
+			fmt.Fprintln(os.Stderr, "case_usage_error")
+			return 2
+		}
+		return runCaseReplay(args[2:])
 	case "content":
 		if len(args) < 2 || args[1] != "verify" {
 			fmt.Fprintln(os.Stderr, "usage: content verify --bundle FILE --trust FILE [--now RFC3339]")
@@ -50,7 +56,7 @@ func runAt(args []string, now time.Time) int {
 		}
 		return runContentVerify(args[2:])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: caselantern version | validate | replay | import | plan | receipt | verify")
+		fmt.Fprintln(os.Stderr, "usage: caselantern version | validate | replay | case replay | import | plan | receipt | verify")
 		return 2
 	}
 }
@@ -404,12 +410,7 @@ func runReplay(args []string) int {
 		return 3
 	}
 	r := replay.BuildReport(result, pack, start, end, analyzed)
-	if binding != nil {
-		r.Catalog["advisory_id"] = binding.AdvisoryID
-		r.Catalog["advisory_revision"] = binding.Revision
-		r.Catalog["advisory_sha256"] = binding.SHA256
-		r.Catalog["mapping_id"] = binding.MappingID
-	}
+	applyBinding(&r, binding)
 	if err = report.Write(*out, r); err != nil {
 		removeCreatedEmptyDirectory(*out, created)
 		fmt.Fprintln(os.Stderr, "output_write_error")
@@ -417,6 +418,15 @@ func runReplay(args []string) int {
 	}
 	fmt.Printf("Replay ready: %d match records; %d check hits; coverage %s; incident %s\n", result.TotalMatches, result.TotalHits, r.Coverage, r.Incident)
 	return 0
+}
+func applyBinding(r *report.Report, binding *advisory.Binding) {
+	if binding == nil {
+		return
+	}
+	r.Catalog["advisory_id"] = binding.AdvisoryID
+	r.Catalog["advisory_revision"] = binding.Revision
+	r.Catalog["advisory_sha256"] = binding.SHA256
+	r.Catalog["mapping_id"] = binding.MappingID
 }
 func hasZone(s string) bool { return strings.HasSuffix(s, "Z") || strings.LastIndexAny(s, "+-") > 9 }
 func prepareOutput(path string) error {
