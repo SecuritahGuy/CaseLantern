@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an offline, local Node.js version review driven by a separately versioned YAML advisory, including CVE-2026-143945.
+
 - Documented isolated offline candidate checks on Linux and macOS ARM64.
 
 - Verify downloaded candidate bytes and qualification inputs against candidate records; preserve prior candidate evidence.

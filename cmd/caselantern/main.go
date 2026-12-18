@@ -24,7 +24,7 @@ func main()                 { os.Exit(run(os.Args[1:])) }
 func run(args []string) int { return runAt(args, time.Now().UTC()) }
 func runAt(args []string, now time.Time) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Printf("caselantern %s\nUsage: caselantern version | validate --pack FILE [--advisory FILE] | replay --pack FILE [--advisory FILE] --input FILE --start RFC3339 --end RFC3339 --out DIR | case replay --scope FILE --advisory FILE --pack ID=FILE --input ID=FILE --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
+		fmt.Printf("caselantern %s\nUsage: caselantern version | scan node --pack FILE --node ABSOLUTE-FILE --out DIR | validate --pack FILE [--advisory FILE] | replay --pack FILE [--advisory FILE] --input FILE --start RFC3339 --end RFC3339 --out DIR | case replay --scope FILE --advisory FILE --pack ID=FILE --input ID=FILE --out DIR | import --input FILE --out DIR | plan --input FILE --out FILE | receipt --plan FILE --input FILE --out DIR | verify --plan FILE --receipt FILE --observation FILE --out DIR | content verify --bundle FILE --trust FILE [--now RFC3339]\n", version)
 		return 0
 	}
 	switch args[0] {
@@ -43,6 +43,12 @@ func runAt(args []string, now time.Time) int {
 		return runReceipt(args[1:], now)
 	case "verify":
 		return runVerify(args[1:], now)
+	case "scan":
+		if len(args) < 2 || args[1] != "node" {
+			fmt.Fprintln(os.Stderr, "scan_usage_error")
+			return 2
+		}
+		return runNodeScan(args[2:])
 	case "case":
 		if len(args) < 2 || args[1] != "replay" {
 			fmt.Fprintln(os.Stderr, "case_usage_error")
@@ -329,7 +335,7 @@ func runValidate(args []string) int {
 	if f.Parse(args) != nil || mapOption.invalid || *packPath == "" || f.NArg() != 0 {
 		return 2
 	}
-	pack, err := advisory.Load(*packPath)
+	pack, versionPack, err := advisory.LoadForValidation(*packPath)
 	if err != nil {
 		if advisory.IsFileError(err) {
 			fmt.Fprintln(os.Stderr, "pack_io_error")
@@ -338,6 +344,15 @@ func runValidate(args []string) int {
 		fmt.Fprintln(os.Stderr, "pack_rejected")
 		return 2
 	}
+	if versionPack != nil {
+		if mapOption.present {
+			fmt.Fprintln(os.Stderr, "pack_rejected")
+			return 2
+		}
+		fmt.Printf("Valid version advisory: %s %s (%d ranges)\n", versionPack.ID, versionPack.Version, len(versionPack.Ranges))
+		return 0
+	}
+
 	binding, code := bindAdvisory(mapOption, pack)
 	if code != 0 {
 		return code

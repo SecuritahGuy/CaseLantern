@@ -30,3 +30,7 @@ The [scope schema](case-scope-v1alpha1.schema.json) and [summary schema](case-su
 Case replay rejects malformed flags and incomplete pair counts first, then validates scope and advisory, scope targets and assignment keys. It checks supplied packs and bindings in advisory-map order before opening any evidence. Evidence is then processed in the same order; output and input I/O failures retain their distinct diagnostic codes. This order is independent of assignment argument order.
 
 A digest identifies the supplied bytes; it does not authenticate who supplied them. Equal input digests identify repeated bytes, not independent corroboration. Different digests do not prove independent collection.
+
+## Local Node.js version review
+
+Use `scan node --pack FILE --node ABSOLUTE-EXECUTABLE --out NEW-DIRECTORY` to run a selected trusted local Node.js executable with `--version` and compare the result to a version advisory. See the [Node version scan guide](NODE_VERSION_SCAN.md) for security boundaries and an example. No patching or remote scan is performed.
