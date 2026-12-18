@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added offline case replay for explicitly scoped advisory mappings, preserving separate evidence reports and visible missing inputs.
+
 - Added optional advisory maps that bind one selected pack by original-byte digest to a versioned advisory identity.
 
 - Made the advisory pack schema portable across JSON Schema implementations and added per-check assessable evidence and pack provenance to replay reports.

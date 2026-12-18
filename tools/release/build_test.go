@@ -16,7 +16,7 @@ func TestArchiveIsDeterministicAndContainsProvenance(t *testing.T) {
 	// The examples are listed independently of the packager so a missing path fails this test.
 	examples := []string{
 		"packs/advisory-training/web-1.0.0.yaml", "reference/README.md", "reference/iis/full.json", "reference/iis/archives.json",
-		"reference/evidence/windows-assessment-v1alpha1.json", "reference/replay/iis.log",
+		"reference/evidence/windows-assessment-v1alpha1.json", "reference/case/scope.json", "reference/replay/iis.log",
 		"reference/replay/nginx.jsonl", "reference/replay/nginx.expected.json", "reference/tomcat/response-integrity.json",
 		"tools/windows/Export-CaseLanternEvidence.ps1",
 	}

@@ -28,6 +28,7 @@ Each report requires a new output directory. Choose another output path when rep
 
 - [Import saved Windows evidence](docs/WINDOWS_EVIDENCE.md). The separate PowerShell 5.1 collector is restricted to an approved disposable lab.
 - [Compare Tomcat response records](docs/TOMCAT_RESPONSE_INTEGRITY.md).
+- [Replay a scoped case with independent evidence reports](docs/CLI.md#case-replay).
 - [Validate packs and replay logs](docs/ADVISORY_PACKS.md). NGINX replay requires the documented custom JSON Lines format.
 - [Prepare a plan and review external claims](docs/CHANGE_MANAGEMENT.md). Provider claims remain unauthenticated; there is no apply command.
 - [Verify a signed content bundle](docs/CONTENT_DISTRIBUTION.md) using an operator-controlled trust policy.
