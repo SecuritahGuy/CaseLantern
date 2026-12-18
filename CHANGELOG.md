@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify downloaded candidate bytes and qualification inputs against candidate records; preserve prior candidate evidence.
+
 - Added release-candidate supply-chain documentation and artifact generation procedures.
 
 - Hardened case replay rejection precedence, summary validation, and evidence index presentation; added a dependency inventory and release-readiness assessment.
