@@ -2,3 +2,4 @@
 reference/** -text
 packs/** -text
 internal/report/testdata/tomcat-review/** -text
+internal/advisory/testdata/advisory-map/** -text

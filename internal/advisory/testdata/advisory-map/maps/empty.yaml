@@ -1,0 +1,4 @@
+api: advisory-map/v1alpha1
+advisory_id: CL-TRAINING-WEB-001
+revision: 1.0.0
+mappings: []

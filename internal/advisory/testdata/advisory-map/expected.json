@@ -1,0 +1,262 @@
+{
+  "reviewed_commit": "c7f032a144c9413df5e87b39594a758286984767ea0148a7c109e78fa7a59ee5",
+  "start": "2026-12-16T00:00:00Z",
+  "end": "2026-12-16T04:00:00Z",
+  "analysis_time": "2026-12-17T00:00:00Z",
+  "pack_expectations": {
+    "packs/iis-training/pack.yaml": {
+      "pack_sha256": "a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669",
+      "input": "reference/replay/iis.log",
+      "input_sha256": "b7c29a27df0618cc4733a5964ccd0c4f02d984c34663c070a7b5d8fc9b7c6af7",
+      "in_window": 6,
+      "matches": 2,
+      "check_hits": 3,
+      "checks": [
+        {
+          "id": "training-peer",
+          "assessable": 6,
+          "unavailable": 0,
+          "hits": 2
+        },
+        {
+          "id": "training-agent",
+          "assessable": 3,
+          "unavailable": 3,
+          "hits": 1
+        }
+      ],
+      "lines": {
+        "5": [
+          "training-peer",
+          "training-agent"
+        ],
+        "9": [
+          "training-peer"
+        ]
+      },
+      "coverage": "partial",
+      "incident": "review_required"
+    },
+    "packs/nginx-training/pack-v0.1.0.yaml": {
+      "pack_sha256": "ffbea9dd43eed2edcb074327cfab37989fa467528cb2d8fabd1622a68d32c21f",
+      "input": "reference/replay/nginx.jsonl",
+      "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+      "in_window": 2,
+      "matches": 1,
+      "check_hits": 2,
+      "checks": [
+        {
+          "id": "training-peer",
+          "assessable": 2,
+          "unavailable": 0,
+          "hits": 1
+        },
+        {
+          "id": "training-agent",
+          "assessable": 2,
+          "unavailable": 0,
+          "hits": 1
+        }
+      ],
+      "lines": {
+        "1": [
+          "training-peer",
+          "training-agent"
+        ]
+      },
+      "coverage": "read_as_reported",
+      "incident": "review_required"
+    },
+    "packs/nginx-training/pack-v0.2.0.yaml": {
+      "pack_sha256": "4acc89c4b0afa353266d41698d8c07c97cf3af614d24f17ba5a9b6baa2b568eb",
+      "input": "reference/replay/nginx.jsonl",
+      "input_sha256": "ca100ddd9936d1e34fccee9c4e455db748a52536384cd8d8778b1c2b622f32ff",
+      "in_window": 2,
+      "matches": 2,
+      "check_hits": 2,
+      "checks": [
+        {
+          "id": "training-peer",
+          "assessable": 2,
+          "unavailable": 0,
+          "hits": 1
+        },
+        {
+          "id": "training-agent",
+          "assessable": 2,
+          "unavailable": 0,
+          "hits": 1
+        }
+      ],
+      "lines": {
+        "1": [
+          "training-agent"
+        ],
+        "2": [
+          "training-peer"
+        ]
+      },
+      "coverage": "read_as_reported",
+      "incident": "review_required"
+    }
+  },
+  "tests": [
+    {
+      "map": "maps/web-1.0.0.yaml",
+      "advisory_sha256": "61b0950f9d2cc3327284b4dd7dea90c73d9c7eea2861f8b0d59aebd44592beea",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "accepted",
+      "expected_exit": 0,
+      "catalog": {
+        "advisory_id": "CL-TRAINING-WEB-001",
+        "advisory_revision": "1.0.0",
+        "advisory_sha256": "61b0950f9d2cc3327284b4dd7dea90c73d9c7eea2861f8b0d59aebd44592beea",
+        "mapping_id": "iis-access"
+      }
+    },
+    {
+      "map": "maps/web-1.0.0.yaml",
+      "advisory_sha256": "61b0950f9d2cc3327284b4dd7dea90c73d9c7eea2861f8b0d59aebd44592beea",
+      "pack": "packs/nginx-training/pack-v0.1.0.yaml",
+      "stage": "accepted",
+      "expected_exit": 0,
+      "catalog": {
+        "advisory_id": "CL-TRAINING-WEB-001",
+        "advisory_revision": "1.0.0",
+        "advisory_sha256": "61b0950f9d2cc3327284b4dd7dea90c73d9c7eea2861f8b0d59aebd44592beea",
+        "mapping_id": "nginx-access"
+      }
+    },
+    {
+      "map": "maps/web-1.0.0.yaml",
+      "advisory_sha256": "61b0950f9d2cc3327284b4dd7dea90c73d9c7eea2861f8b0d59aebd44592beea",
+      "pack": "packs/nginx-training/pack-v0.2.0.yaml",
+      "stage": "binding",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/web-1.1.0.yaml",
+      "advisory_sha256": "2046c79a149f98c554dcf4bda64bfeefdea7412a598fc076462c295d1467df21",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "accepted",
+      "expected_exit": 0,
+      "catalog": {
+        "advisory_id": "CL-TRAINING-WEB-001",
+        "advisory_revision": "1.1.0",
+        "advisory_sha256": "2046c79a149f98c554dcf4bda64bfeefdea7412a598fc076462c295d1467df21",
+        "mapping_id": "iis-access"
+      }
+    },
+    {
+      "map": "maps/web-1.1.0.yaml",
+      "advisory_sha256": "2046c79a149f98c554dcf4bda64bfeefdea7412a598fc076462c295d1467df21",
+      "pack": "packs/nginx-training/pack-v0.2.0.yaml",
+      "stage": "accepted",
+      "expected_exit": 0,
+      "catalog": {
+        "advisory_id": "CL-TRAINING-WEB-001",
+        "advisory_revision": "1.1.0",
+        "advisory_sha256": "2046c79a149f98c554dcf4bda64bfeefdea7412a598fc076462c295d1467df21",
+        "mapping_id": "nginx-access"
+      }
+    },
+    {
+      "map": "maps/web-1.1.0.yaml",
+      "advisory_sha256": "2046c79a149f98c554dcf4bda64bfeefdea7412a598fc076462c295d1467df21",
+      "pack": "packs/nginx-training/pack-v0.1.0.yaml",
+      "stage": "binding",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/wrong-digest.yaml",
+      "advisory_sha256": "f994bcea6ab5cd8d0da87384cd7d0b70d40d60fe75a668aa7461842565d55d7c",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "binding",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/wrong-version.yaml",
+      "advisory_sha256": "75fd5166e8c0506dd9d65d6aabdbbb128d2c85a4af8911309de1fdd30285384c",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "binding",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/wrong-pack-id.yaml",
+      "advisory_sha256": "b21d3e45aec68e864f60a31c85d0e4f86b788babc817f18cabf052b75a1189c6",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "binding",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/wrong-provider.yaml",
+      "advisory_sha256": "6fe92e22dde2cfd5b93ad8cdf06cf39bdd64ef8a91eaa3261c71c5112fa83d5c",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "binding",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/duplicate-mapping-id.yaml",
+      "advisory_sha256": "1a54d7222b14a493a9bc04cae5a6acc7500bd5fde2d2617d01d25d1bb8c5fa78",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "uniqueness",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/duplicate-pack-id.yaml",
+      "advisory_sha256": "23c3fd3dead4d34b36aa677774359ff2a79e352795a6a20874c4a8727750aff6",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "uniqueness",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/duplicate-digest.yaml",
+      "advisory_sha256": "68c0fd1d787c9ab6c0f4649a17e539288336ec079ab647a4be2ddc2ae52dc973",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "uniqueness",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/crossed-review.yaml",
+      "advisory_sha256": "7db76f0eb4abe9ceac03b3309cf99a6f72d7914db98882310c75edc52da403f1",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "schema",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/unexpected-path.yaml",
+      "advisory_sha256": "db1530415536372e72ea552ea9651efbc3cfb0caef05de380a01f85d3cecf147",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "schema",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/invalid-digest.yaml",
+      "advisory_sha256": "dc1f94d3f17e2595eae98a822d57c26f03b09bb7a98c9496a2798ed973e0d3c2",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "schema",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/unsupported-api.yaml",
+      "advisory_sha256": "b02b945fd75c2820aa2d1709caf16728bc22627606120c8618845da0ffe8663a",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "schema",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/bad-revision.yaml",
+      "advisory_sha256": "8458e3efe18ce6d644420405700a7fd23cae03a96e9a1372402947fb0d7598bf",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "schema",
+      "expected_exit": 2
+    },
+    {
+      "map": "maps/empty.yaml",
+      "advisory_sha256": "5e041e4da312202e616f715835a86ceeef8860e35c2146c1c5cc0059a84a3573",
+      "pack": "packs/iis-training/pack.yaml",
+      "stage": "schema",
+      "expected_exit": 2
+    }
+  ]
+}

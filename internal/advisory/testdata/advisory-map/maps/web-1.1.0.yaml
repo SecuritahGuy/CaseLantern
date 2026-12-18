@@ -1,0 +1,16 @@
+api: advisory-map/v1alpha1
+advisory_id: CL-TRAINING-WEB-001
+revision: 1.1.0
+mappings:
+- id: iis-access
+  source: iis.w3c
+  review: windows.iis.servicing
+  pack_id: iis-training
+  pack_version: 0.1.0
+  pack_sha256: a0a3515797a98bdcd0f89ddae2613f0cfc0d97cfe403a4540a0ae3996e1c1669
+- id: nginx-access
+  source: nginx.jsonl
+  review: linux.nginx.servicing
+  pack_id: nginx-training
+  pack_version: 0.2.0
+  pack_sha256: 4acc89c4b0afa353266d41698d8c07c97cf3af614d24f17ba5a9b6baa2b568eb
