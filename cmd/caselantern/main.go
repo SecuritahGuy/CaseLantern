@@ -62,7 +62,7 @@ func runAt(args []string, now time.Time) int {
 		}
 		return runContentVerify(args[2:])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: caselantern version | validate | replay | case replay | import | plan | receipt | verify")
+		fmt.Fprintln(os.Stderr, "usage: caselantern version | scan | validate | replay | case replay | import | plan | receipt | verify")
 		return 2
 	}
 }
