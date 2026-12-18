@@ -47,11 +47,16 @@ def main():
         run("case-replay", ["case", "replay", "--scope", "reference/case/scope.json", "--advisory", "packs/advisory-training/web-1.0.0.yaml", "--pack", "iis-access=packs/iis-training/pack.yaml", "--input", "iis-access=reference/replay/iis.log", "--pack", "nginx-access=packs/nginx-training/pack-v0.1.0.yaml", "--input", "nginx-access=reference/replay/nginx.jsonl", "--analysis-time", "2026-12-17T00:00:00Z", "--out", dest("case")])
         summary = json.loads((tmp / "case/case.json").read_text())
         if summary["requested"] != 2 or summary["evaluated"] != 2 or [r["state"] for r in summary["rows"]] != ["evaluated", "evaluated"]: raise RuntimeError("unexpected case result")
-        for row in summary["rows"]:
+        for row, matches, hits in zip(summary["rows"], (2, 1), (3, 2)):
+            if row["matches"] != matches or row["hits"] != hits: raise RuntimeError("unexpected case match totals")
             if sha(tmp / "case" / row["report_json"]) != row["report_sha256"]: raise RuntimeError("child digest mismatch")
-        for name in ("windows", "tomcat", "iis", "nginx"):
+            if not (tmp / "case" / row["report_html"]).is_file(): raise RuntimeError("missing case HTML report")
+        expected = {"windows": ("partial", "review_required", 1), "tomcat": ("partial", "review_required", 2),
+                    "iis": ("partial", "review_required", 2), "nginx": ("read_as_reported", "review_required", 1)}
+        for name, result in expected.items():
             report=json.loads((tmp / name / "report.json").read_text())
-            if "coverage" not in report or "incident" not in report: raise RuntimeError("missing report fields")
+            if (report.get("coverage"), report.get("incident"), report.get("unique_records")) != result: raise RuntimeError("unexpected " + name + " report")
+            if not (tmp / name / "report.html").is_file(): raise RuntimeError("missing " + name + " HTML report")
         invalid = tmp / "invalid.json"; invalid.write_text("{bad", encoding="utf-8")
         run("invalid-input", ["import", "--input", str(invalid), "--out", dest("invalid-out")], 2)
         if (tmp / "invalid-out").exists(): raise RuntimeError("invalid input left output")
