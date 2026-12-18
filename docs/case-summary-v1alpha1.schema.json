@@ -41,11 +41,13 @@
     },
     "requested": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 1,
+      "maximum": 32
     },
     "evaluated": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 1,
+      "maximum": 32
     },
     "rows": {
       "type": "array",
@@ -70,12 +72,16 @@
             ]
           },
           "source": {
-            "type": "string",
-            "minLength": 1
+            "enum": [
+              "iis.w3c",
+              "nginx.jsonl"
+            ]
           },
           "review": {
-            "type": "string",
-            "minLength": 1
+            "enum": [
+              "windows.iis.servicing",
+              "linux.nginx.servicing"
+            ]
           },
           "pack_id": {
             "type": "string",
@@ -98,12 +104,17 @@
             "pattern": "^[0-9a-f]{64}$"
           },
           "coverage": {
-            "type": "string",
-            "minLength": 1
+            "enum": [
+              "unavailable",
+              "partial",
+              "read_as_reported"
+            ]
           },
           "incident": {
-            "type": "string",
-            "minLength": 1
+            "enum": [
+              "undetermined",
+              "review_required"
+            ]
           },
           "matches": {
             "type": "integer",
@@ -242,6 +253,54 @@
                     ]
                   }
                 ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source": {
+                  "const": "iis.w3c"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "review": {
+                  "const": "windows.iis.servicing"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source": {
+                  "const": "nginx.jsonl"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "review": {
+                  "const": "linux.nginx.servicing"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "asset_alias": {
+                  "type": "null"
+                }
               }
             }
           }

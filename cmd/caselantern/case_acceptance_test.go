@@ -23,8 +23,9 @@ type caseManifest struct {
 	Cases        []struct {
 		Name, Scope, Advisory string
 		Arguments             [][]*string
-		MaxRecords            int `json:"max_records"`
-		ExpectedExit          int `json:"expected_exit"`
+		MaxRecords            int    `json:"max_records"`
+		ExpectedExit          int    `json:"expected_exit"`
+		ExpectedDiagnostic    string `json:"expected_diagnostic"`
 		ExpectedRows          []struct {
 			MappingID              string  `json:"mapping_id"`
 			State                  string  `json:"state"`
@@ -126,6 +127,9 @@ func TestCaseReplayAcceptance(t *testing.T) {
 				t.Fatalf("exit %d expected %d: %s", code, tc.ExpectedExit, output)
 			}
 			if code != 0 {
+				if tc.ExpectedDiagnostic == "" || string(output) != tc.ExpectedDiagnostic+"\n" {
+					t.Fatalf("rejection stage = %q, want %q", output, tc.ExpectedDiagnostic)
+				}
 				if _, e := os.Lstat(out); !os.IsNotExist(e) {
 					t.Fatal("failed case left output")
 				}
@@ -152,6 +156,31 @@ func TestCaseReplayAcceptance(t *testing.T) {
 			if summary.Schema != "case-summary/v1alpha1" || len(summary.Rows) != len(tc.ExpectedRows) {
 				t.Fatal("summary shape")
 			}
+			assertCaseInvariants(t, summary)
+			html, readErr := os.ReadFile(filepath.Join(out, "case.html"))
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			for _, row := range summary.Rows {
+				if !bytes.Contains(html, []byte(row.State)) {
+					t.Fatalf("HTML missing state %s", row.State)
+				}
+				if row.State == "evaluated" {
+					if !bytes.Contains(html, []byte(row.PackID)) || !bytes.Contains(html, []byte(row.PackVersion)) {
+						t.Fatal("HTML missing pack")
+					}
+					if *row.SharedInput && !bytes.Contains(html, []byte("Shared input SHA-256: "+row.InputSHA256)) {
+						t.Fatal("HTML missing shared input")
+					}
+				}
+			}
+			if tc.Name == "empty-input" && !bytes.Contains(html, []byte("evidence unavailable")) {
+				t.Fatal("unavailable evidence not explained")
+			}
+			if tc.Name == "no-match" && !bytes.Contains(html, []byte("0 matching records")) {
+				t.Fatal("zero matches not shown")
+			}
+
 			if tc.Name == "both" {
 				both = append([]byte(nil), b...)
 			}
@@ -226,4 +255,39 @@ func TestCaseReplayAcceptance(t *testing.T) {
 		t.Fatalf("split %v", counts)
 	}
 	t.Logf("acceptance exits: %v", counts)
+}
+
+func assertCaseInvariants(t *testing.T, s caseSummary) {
+	t.Helper()
+	requested, evaluated := 0, 0
+	ids := map[string]bool{}
+	hashes := map[string]int{}
+	for i, r := range s.Rows {
+		if ids[r.MappingID] {
+			t.Fatalf("duplicate mapping %s", r.MappingID)
+		}
+		ids[r.MappingID] = true
+		if r.State != "out_of_scope" {
+			requested++
+		}
+		if r.State != "evaluated" {
+			continue
+		}
+		evaluated++
+		hashes[r.InputSHA256]++
+		if r.JSON != fmt.Sprintf("source-%03d/report.json", i+1) || r.HTML != fmt.Sprintf("source-%03d/report.html", i+1) {
+			t.Fatalf("report paths at row %d", i)
+		}
+		if r.Matches == nil || r.Retained == nil || r.Omitted == nil || *r.Matches != *r.Retained+*r.Omitted {
+			t.Fatalf("retention arithmetic at row %d", i)
+		}
+	}
+	if requested != s.Requested || evaluated != s.Evaluated {
+		t.Fatalf("summary counts requested=%d evaluated=%d", requested, evaluated)
+	}
+	for _, r := range s.Rows {
+		if r.State == "evaluated" && (r.SharedInput == nil || *r.SharedInput != (hashes[r.InputSHA256] > 1)) {
+			t.Fatal("shared evidence indicator mismatch")
+		}
+	}
 }

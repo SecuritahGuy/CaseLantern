@@ -674,7 +674,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "scope digest differs"
+      "reason": "scope digest differs",
+      "expected_diagnostic": "scope_advisory_mismatch"
     },
     {
       "name": "wrong-revision",
@@ -694,7 +695,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "scope digest differs"
+      "reason": "scope digest differs",
+      "expected_diagnostic": "scope_advisory_mismatch"
     },
     {
       "name": "swapped-pack",
@@ -714,7 +716,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "wrong pinned pack"
+      "reason": "wrong pinned pack",
+      "expected_diagnostic": "advisory_binding_rejected"
     },
     {
       "name": "wrong-key",
@@ -729,7 +732,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "pack bound to a different key"
+      "reason": "pack bound to a different key",
+      "expected_diagnostic": "advisory_binding_rejected"
     },
     {
       "name": "duplicate-pair",
@@ -749,7 +753,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "repeated assignment"
+      "reason": "repeated assignment",
+      "expected_diagnostic": "case_usage_error"
     },
     {
       "name": "outside-scope",
@@ -769,7 +774,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "unexpected pair"
+      "reason": "unexpected pair",
+      "expected_diagnostic": "case_assignment_rejected"
     },
     {
       "name": "unpaired-pack",
@@ -789,7 +795,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "missing input flag"
+      "reason": "missing input flag",
+      "expected_diagnostic": "case_usage_error"
     },
     {
       "name": "unpaired-input",
@@ -809,7 +816,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "missing pack flag"
+      "reason": "missing pack flag",
+      "expected_diagnostic": "case_usage_error"
     },
     {
       "name": "no-pairs",
@@ -818,7 +826,8 @@
       "arguments": [],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "no evidence selected"
+      "reason": "no evidence selected",
+      "expected_diagnostic": "case_usage_error"
     },
     {
       "name": "duplicate-target",
@@ -833,7 +842,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "duplicate scope mapping"
+      "reason": "duplicate scope mapping",
+      "expected_diagnostic": "scope_rejected"
     },
     {
       "name": "unknown-target",
@@ -848,7 +858,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "unregistered target"
+      "reason": "unregistered target",
+      "expected_diagnostic": "scope_target_rejected"
     },
     {
       "name": "reversed-window",
@@ -863,7 +874,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "end precedes start"
+      "reason": "end precedes start",
+      "expected_diagnostic": "scope_rejected"
     },
     {
       "name": "scope-path",
@@ -878,7 +890,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "unknown field"
+      "reason": "unknown field",
+      "expected_diagnostic": "scope_rejected"
     },
     {
       "name": "binding-before-input",
@@ -898,7 +911,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 2,
-      "reason": "unbound pack takes priority over missing input"
+      "reason": "unbound pack takes priority over missing input",
+      "expected_diagnostic": "advisory_binding_rejected"
     },
     {
       "name": "missing-last-file",
@@ -918,7 +932,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 3,
-      "reason": "input I/O failure"
+      "reason": "input I/O failure",
+      "expected_diagnostic": "input_io_error"
     },
     {
       "name": "missing-pack",
@@ -933,7 +948,8 @@
       ],
       "max_records": 10000,
       "expected_exit": 3,
-      "reason": "pack I/O failure"
+      "reason": "pack I/O failure",
+      "expected_diagnostic": "pack_io_error"
     }
   ]
 }

@@ -160,11 +160,26 @@ func runCaseReplay(args []string) int {
 		}
 		requested[target.MappingID] = target
 	}
-	selected := map[string]advisory.Pack{}
-	for key, path := range packs {
+	// Reject malformed assignments before examining any packs, independently of argument order.
+	for key := range packs {
 		if _, ok := requested[key]; !ok || inputs[key] == "" {
 			fmt.Fprintln(os.Stderr, "case_assignment_rejected")
 			return 2
+		}
+	}
+	for key := range inputs {
+		if _, ok := requested[key]; !ok || packs[key] == "" {
+			fmt.Fprintln(os.Stderr, "case_assignment_rejected")
+			return 2
+		}
+	}
+	// Packs are loaded and bound in advisory map order before any evidence is opened.
+	selected := map[string]advisory.Pack{}
+	for _, entry := range mapping.Mappings {
+		key := entry.ID
+		path, supplied := packs[key]
+		if !supplied {
+			continue
 		}
 		pack, err := advisory.Load(path)
 		if err != nil {
@@ -181,12 +196,6 @@ func runCaseReplay(args []string) int {
 			return 2
 		}
 		selected[key] = pack
-	}
-	for key := range inputs {
-		if _, ok := packs[key]; !ok {
-			fmt.Fprintln(os.Stderr, "case_assignment_rejected")
-			return 2
-		}
 	}
 	if err = prepareOutput(outOpt.value); err != nil {
 		fmt.Fprintln(os.Stderr, "output_conflict_or_io_error")
@@ -298,7 +307,7 @@ func runCaseReplay(args []string) int {
 	return 0
 }
 
-var casePage = template.Must(template.New("case").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Case evidence</title></head><body><h1>Case {{.CaseID}}</h1><p>Advisory {{.AdvisoryID}} revision {{.AdvisoryRevision}} · map SHA-256 {{.AdvisorySHA256}} · scope SHA-256 {{.ScopeSHA256}}</p><p>Window {{.Start}} through {{.End}} · analyzed {{.AnalysisTime}}. Requested {{.Requested}}, evaluated {{.Evaluated}}. Asset aliases are operator claims. Shared input does not establish corroboration.</p><table><thead><tr><th>Mapping</th><th>Asset alias</th><th>State</th><th>Coverage</th><th>Incident</th><th>Reports</th></tr></thead><tbody>{{range .Rows}}<tr><td>{{.MappingID}}</td><td>{{if .AssetAlias}}{{.AssetAlias}}{{else}}unknown{{end}}</td><td>{{.State}}</td><td>{{.Coverage}}</td><td>{{.Incident}}</td><td>{{if .HTML}}<a href="{{.HTML}}">HTML</a> <a href="{{.JSON}}">JSON</a>{{end}}</td></tr>{{end}}</tbody></table></body></html>`))
+var casePage = template.Must(template.New("case").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Case evidence</title><style>body{font:16px system-ui;max-width:1100px;margin:auto;padding:1rem}table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:.5rem;text-align:left}tr.evaluated{background:#e7f4e9}tr.not_supplied{background:#fff1ce}tr.out_of_scope{background:#ececec}</style></head><body><h1>Case {{.CaseID}}</h1><p>Advisory {{.AdvisoryID}} revision {{.AdvisoryRevision}} · map SHA-256 {{.AdvisorySHA256}} · scope SHA-256 {{.ScopeSHA256}}</p><p>Window {{.Start}} through {{.End}} · analyzed {{.AnalysisTime}}. Requested {{.Requested}}, evaluated {{.Evaluated}}. Asset aliases are operator claims. Shared input bytes do not establish independent corroboration or authenticity.</p><table><caption>Evidence sources and independent results</caption><thead><tr><th scope="col">Mapping</th><th scope="col">Asset alias</th><th scope="col">State</th><th scope="col">Pack</th><th scope="col">Coverage</th><th scope="col">Matches and retention</th><th scope="col">Incident</th><th scope="col">Evidence identity</th><th scope="col">Reports</th></tr></thead><tbody>{{range .Rows}}<tr class="{{.State}}"><th scope="row">{{.MappingID}}</th><td>{{if .AssetAlias}}{{.AssetAlias}}{{else}}unknown{{end}}</td><td>{{.State}}</td>{{if eq .State "evaluated"}}<td>{{.PackID}} {{.PackVersion}}</td><td>{{.Coverage}}{{if eq .Coverage "unavailable"}} (evidence unavailable){{end}}</td><td>{{.Matches}} matching records; {{.Retained}} retained; {{.Omitted}} omitted; {{.Hits}} check hits{{if eq .Coverage "unavailable"}} (not evidence of no activity){{end}}</td><td>{{.Incident}}</td><td>{{if .SharedInput}}Shared input SHA-256: {{.InputSHA256}}{{else}}Input SHA-256: {{.InputSHA256}}{{end}}</td><td><a href="{{.HTML}}">HTML</a> <a href="{{.JSON}}">JSON</a></td>{{else}}<td colspan="6">{{if eq .State "not_supplied"}}Requested evidence not supplied; no result.{{else}}Outside requested scope; no result.{{end}}</td>{{end}}</tr>{{end}}</tbody></table></body></html>`))
 
 // writeCaseFile allows output failures to be exercised without relying on filesystem-specific behavior.
 var writeCaseFile = writeExclusive
