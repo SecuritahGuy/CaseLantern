@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Documented isolated offline candidate checks on Linux and macOS ARM64.
+
 - Verify downloaded candidate bytes and qualification inputs against candidate records; preserve prior candidate evidence.
 
 - Added release-candidate supply-chain documentation and artifact generation procedures.
