@@ -169,8 +169,9 @@ func TestCaseReplayAcceptance(t *testing.T) {
 					if !bytes.Contains(html, []byte(row.PackID)) || !bytes.Contains(html, []byte(row.PackVersion)) {
 						t.Fatal("HTML missing pack")
 					}
-					if *row.SharedInput && !bytes.Contains(html, []byte("Shared input SHA-256: "+row.InputSHA256)) {
-						t.Fatal("HTML missing shared input")
+					sharedLabel := bytes.Contains(html, []byte("Shared input SHA-256: "+row.InputSHA256))
+					if sharedLabel != *row.SharedInput {
+						t.Fatalf("HTML shared input label incorrect for %s", row.MappingID)
 					}
 				}
 			}
