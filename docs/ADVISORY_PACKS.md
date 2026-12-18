@@ -61,3 +61,15 @@ Each replay report identifies the input format, review family, pack ID and versi
 For the IIS example, `training-peer` has six assessable client IP values in six in-window rows and two hits. `training-agent` has three assessable user agents, three unavailable values, and one hit. The two matching records are at physical lines 5 and 9; line 5 matches both checks and remains one record. The HTML check table distinguishes missing evidence from a usable value with zero hits. Source-wide coverage also reflects malformed and out-of-window rows. Retention caps limit displayed findings without stopping the scan or changing counts.
 
 The published JSON Schema checks structure, supported fields, and source/review pairings. Use `caselantern validate` as well: it enforces UTF-8 byte limits, strict YAML syntax, duplicate IDs, nonblank values, IP parsing and normalization, and provider semantics.
+
+## Bind a pack to an advisory
+
+An advisory map names the investigation subject and pins one or more reviewed packs. Each invocation evaluates one mapping and one input.
+
+```sh
+caselantern validate --advisory packs/advisory-training/web-1.0.0.yaml --pack packs/iis-training/pack.yaml
+caselantern replay --advisory packs/advisory-training/web-1.0.0.yaml --pack packs/iis-training/pack.yaml \
+  --input reference/replay/iis.log --start 2026-12-16T00:00:00Z --end 2026-12-16T04:00:00Z --out ./bound-iis
+```
+
+The [map schema](advisory-map-v1alpha1.schema.json) describes `advisory-map/v1alpha1`. The advisory ID is case-sensitive, and the map revision and digest identify the supplied document. Each mapping pins the pack ID, version, original-byte SHA-256, source, and review family. The CLI validates every mapping and binds exactly one entry to the selected pack before reading the log. Unselected packs need not be present. Matching a digest establishes byte identity, not signer authentication or freshness. A shared advisory ID does not link assets or findings, establish applicability, or claim coverage of unselected mappings.
